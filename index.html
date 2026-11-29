@@ -1314,8 +1314,8 @@
                 const img = new Image();
                 img.onload = function() {
                     const canvas = document.createElement('canvas');
-                    const MAX_WIDTH = 800;
-                    const MAX_HEIGHT = 800;
+                    const MAX_WIDTH = 480;
+                    const MAX_HEIGHT = 480;
                     let width = img.width;
                     let height = img.height;
 
@@ -1336,7 +1336,7 @@
                     const ctx = canvas.getContext('2d');
                     ctx.drawImage(img, 0, 0, width, height);
 
-                    base64UploadedImage = canvas.toDataURL('image/jpeg', 0.78);
+                    base64UploadedImage = canvas.toDataURL('image/jpeg', 0.65);
                     
                     const previewImg = document.getElementById('upload-preview-img');
                     previewImg.src = base64UploadedImage;
@@ -1387,18 +1387,19 @@
                 if (useLocalFallback || !currentUser) {
                     activePhotos.push({ id: 'photo_' + Date.now(), ...newPhotoObj });
                     saveLocalPhotos();
+                    showSystemToast("התמונה נשמרה מקומית (הענן לא מחובר).");
                 } else {
                     await addDoc(getPhotosCol(), newPhotoObj);
+                    showSystemToast("התמונה פורסמה לענן ותופיע מיד בכל הניידים!");
                 }
 
                 document.getElementById('admin-add-photo-form').reset();
                 base64UploadedImage = null;
                 document.getElementById('upload-preview-img').classList.add('hidden');
                 document.getElementById('upload-placeholder').classList.remove('hidden');
-                
-                showSystemToast("התמונה נשמרה ומוצגת כעת על מסך הטלוויזיה ובכל הניידים!");
             } catch (err) {
-                showSystemToast("שגיאה בשמירת התמונה. נסו תמונה קטנה יותר.");
+                console.error("Cloud save error:", err);
+                showSystemToast("שגיאה בשמירה לענן: " + (err.message || "נסו תמונה קטנה יותר"));
             } finally {
                 saveBtn.disabled = false;
                 saveBtn.classList.remove('opacity-50');
