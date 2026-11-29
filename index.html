@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>בדיקת סנכרון תמונות בזמן אמת</title>
+    <title>משחק חנוכה 2026</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;800;900&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -20,7 +20,7 @@
     <!-- כותרת וחיווי חיבור לענן -->
     <header class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
         <div>
-            <h1 class="text-xl sm:text-2xl font-black text-white">סנכרון תמונות בזמן אמת • hanoka-5011a</h1>
+            <h1 class="text-xl sm:text-2xl font-black text-white">משחק חנוכה 2026</h1>
             <p id="status-detail" class="text-xs sm:text-sm text-slate-400">מכין ממשק ומתחבר ל-Firestore...</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -32,20 +32,42 @@
             </button>
             <button type="button" onclick="switchTab('tv')" id="tab-tv" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white">מסך תצוגה</button>
             <button type="button" onclick="switchTab('mobile')" id="tab-mobile" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">תצוגת נייד</button>
+            <button type="button" onclick="toggleAdminModal()" id="admin-btn" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-amber-600/20 text-amber-300 border border-amber-500/30 hover:bg-amber-600/30">
+                כניסת מנהל
+            </button>
         </div>
     </header>
 
-    <!-- פריסה מרכזית: העלאת תמונה + תצוגה חיה -->
+    <!-- חלון הזנת קוד מנהל -->
+    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full flex flex-col gap-4">
+            <h2 class="text-lg font-black text-white">כניסת מנהל</h2>
+            <p class="text-xs text-slate-400">הזן את קוד המנהל כדי לאפשר הוספה ומחיקה של תמונות.</p>
+            <input type="password" id="admin-code-input" inputmode="numeric" autocomplete="off" placeholder="קוד מנהל"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-amber-400 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none">
+            <p id="admin-error" class="text-xs text-rose-400 min-h-[16px]"></p>
+            <div class="flex items-center justify-end gap-2">
+                <button type="button" onclick="closeAdminModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">
+                    ביטול
+                </button>
+                <button type="button" onclick="submitAdminCode()" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-500 text-slate-950 font-black hover:bg-amber-400">
+                    אישור
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- פריסה מרכזית: העלאת תמונה (למנהל בלבד) + תצוגה חיה -->
     <main class="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
 
-        <!-- עמודה ימנית (5 עמודות): העלאת תמונה לענן -->
-        <section id="upload-panel" class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-4 h-fit">
+        <!-- עמודה ימנית (5 עמודות): העלאת תמונה לענן (מוצגת למנהל בלבד) -->
+        <section id="upload-panel" class="hidden lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-4 h-fit">
             <h2 class="text-lg font-extrabold text-white">1. העלאת תמונה לענן</h2>
 
             <form id="upload-form" class="flex flex-col gap-3">
                 <label class="block border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-4 text-center cursor-pointer bg-slate-950/60 transition">
                     <span class="block text-sm font-bold text-indigo-300">בחר תמונה מהמכשיר</span>
-                    <span class="block text-xs text-slate-500 mt-1">מכווץ אוטומטית לשיתוף מהיר ב-Firestore</span>
+                    <span class="block text-xs text-slate-500 mt-1">מכווץ אוטומטית לשיתוף מהיר בענן</span>
                     <input type="file" id="file-input" accept="image/*" class="hidden">
                 </label>
 
@@ -75,17 +97,17 @@
             </div>
         </section>
 
-        <!-- עמודה שמאלית (7 עמודות): תמונה פעילה (מעבר כל דקה) + גלריית כל התמונות -->
-        <section id="viewer-panel" class="lg:col-span-7 flex flex-col gap-6">
+        <!-- עמודה שמאלית: תמונה פעילה + גלריית כל התמונות -->
+        <section id="viewer-panel" class="lg:col-span-12 flex flex-col gap-6">
 
             <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-4">
                 <div class="flex items-center justify-between">
-                    <h2 class="text-lg font-extrabold text-white">2. תמונה פעילה (מתחלפת כל דקה / 60 שניות)</h2>
+                    <h2 class="text-lg font-extrabold text-white">2. תמונה פעילה</h2>
                     <span id="slide-counter" class="text-xs font-bold bg-slate-800 px-3 py-1 rounded-full text-slate-300">0 / 0</span>
                 </div>
 
                 <div id="stage-empty" class="h-64 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center justify-center text-slate-500 text-sm">
-                    אין עדיין תמונות בענן. העלה תמונה משמאל!
+                    אין עדיין תמונות בענן.
                 </div>
 
                 <div id="stage-active" class="hidden flex-col gap-3">
@@ -107,7 +129,7 @@
             <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-3">
                 <div class="flex items-center justify-between">
                     <h3 class="text-base font-extrabold text-white">כל התמונות המסונכרנות (<span id="total-count">0</span>)</h3>
-                    <button type="button" onclick="clearAllPhotos()" class="text-xs font-bold text-rose-400 hover:text-rose-300">מחק הכל</button>
+                    <button type="button" id="clear-all-btn" onclick="clearAllPhotos()" class="hidden text-xs font-bold text-rose-400 hover:text-rose-300">מחק הכל</button>
                 </div>
                 <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
             </div>
@@ -116,6 +138,10 @@
     </main>
 
     <script>
+        const ADMIN_PASSCODE = '7575';
+        let isAdminLoggedIn = false;
+        let currentTabMode = 'tv';
+
         // בניית קישור לתצוגת נייד
         const playerUrl = (() => {
             try {
@@ -142,27 +168,89 @@
             }
         }
 
-        // החלפה בין מסך תצוגה מלא לתצוגת נייד
-        window.switchTab = function (mode) {
-            const tabTv = document.getElementById('tab-tv');
-            const tabMobile = document.getElementById('tab-mobile');
+        function updateLayoutByRoleAndTab() {
             const uploadPanel = document.getElementById('upload-panel');
             const viewerPanel = document.getElementById('viewer-panel');
-            if (mode === 'mobile') {
-                tabMobile.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white';
-                tabTv.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+            const clearAllBtn = document.getElementById('clear-all-btn');
+            const adminBtn = document.getElementById('admin-btn');
+
+            if (isAdminLoggedIn) {
+                adminBtn.textContent = 'יציאה ממנהל';
+                adminBtn.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500';
+                clearAllBtn.classList.remove('hidden');
+            } else {
+                adminBtn.textContent = 'כניסת מנהל';
+                adminBtn.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-amber-600/20 text-amber-300 border border-amber-500/30 hover:bg-amber-600/30';
+                clearAllBtn.classList.add('hidden');
+            }
+
+            if (isAdminLoggedIn && currentTabMode === 'tv') {
+                uploadPanel.classList.remove('hidden');
+                viewerPanel.className = 'lg:col-span-7 flex flex-col gap-6';
+            } else {
                 uploadPanel.classList.add('hidden');
                 viewerPanel.className = 'lg:col-span-12 flex flex-col gap-6';
+            }
+
+            if (typeof window.refreshGalleryView === 'function') {
+                window.refreshGalleryView();
+            }
+        }
+
+        window.toggleAdminModal = function () {
+            if (isAdminLoggedIn) {
+                isAdminLoggedIn = false;
+                updateLayoutByRoleAndTab();
+                return;
+            }
+            document.getElementById('admin-error').textContent = '';
+            document.getElementById('admin-code-input').value = '';
+            document.getElementById('admin-modal').classList.remove('hidden');
+            document.getElementById('admin-code-input').focus();
+        };
+
+        window.closeAdminModal = function () {
+            document.getElementById('admin-modal').classList.add('hidden');
+            document.getElementById('admin-error').textContent = '';
+        };
+
+        window.submitAdminCode = function () {
+            const val = document.getElementById('admin-code-input').value.trim();
+            if (val === ADMIN_PASSCODE) {
+                isAdminLoggedIn = true;
+                closeAdminModal();
+                updateLayoutByRoleAndTab();
+            } else {
+                document.getElementById('admin-error').textContent = 'קוד שגוי, נסה שוב.';
+            }
+        };
+
+        document.getElementById('admin-code-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                window.submitAdminCode();
+            }
+        });
+
+        // החלפה בין מסך תצוגה מלא לתצוגת נייד
+        window.switchTab = function (mode) {
+            currentTabMode = mode === 'mobile' ? 'mobile' : 'tv';
+            const tabTv = document.getElementById('tab-tv');
+            const tabMobile = document.getElementById('tab-mobile');
+            if (currentTabMode === 'mobile') {
+                tabMobile.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white';
+                tabTv.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
             } else {
                 tabTv.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white';
                 tabMobile.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
-                uploadPanel.classList.remove('hidden');
-                viewerPanel.className = 'lg:col-span-7 flex flex-col gap-6';
             }
+            updateLayoutByRoleAndTab();
         };
 
         if (new URLSearchParams(window.location.search).get('view') === 'mobile') {
             switchTab('mobile');
+        } else {
+            updateLayoutByRoleAndTab();
         }
     </script>
 
@@ -201,7 +289,7 @@
         let photos = [];
         let slideIndex = 0;
         let elapsedMs = 0;
-        const SLIDE_MS = 60000; // דקה שלמה (60 שניות) לכל תמונה
+        const SLIDE_MS = 60000;
         let compressedBase64 = '';
         let isCloudReady = false;
         let unsubscribePhotos = null;
@@ -260,11 +348,13 @@
                     <img src="${p.imageData}" alt="" class="w-full h-24 object-cover rounded-xl">
                     <div class="flex items-center justify-between gap-1 px-1">
                         <span class="text-xs font-bold text-slate-200 truncate">${(p.title || `תמונה #${i + 1}`).replace(/</g, '&lt;')}</span>
-                        <button type="button" onclick="removePhoto('${p.id}')" class="text-[11px] text-rose-400 hover:text-rose-300 font-bold shrink-0">מחק</button>
+                        ${isAdminLoggedIn ? `<button type="button" onclick="removePhoto('${p.id}')" class="text-[11px] text-rose-400 hover:text-rose-300 font-bold shrink-0">מחק</button>` : ''}
                     </div>
                 </div>
             `).join('');
         }
+
+        window.refreshGalleryView = renderGallery;
 
         window.nextSlideManual = function () {
             if (photos.length === 0) return;
@@ -274,7 +364,7 @@
         };
 
         window.removePhoto = async function (id) {
-            if (!isCloudReady) return;
+            if (!isAdminLoggedIn || !isCloudReady) return;
             try {
                 await deleteDoc(doc(photosCol, id));
             } catch (err) {
@@ -283,7 +373,7 @@
         };
 
         window.clearAllPhotos = async function () {
-            if (!isCloudReady) return;
+            if (!isAdminLoggedIn || !isCloudReady) return;
             try {
                 for (const p of photos) {
                     await deleteDoc(doc(photosCol, p.id));
@@ -293,7 +383,6 @@
             }
         };
 
-        // מעבר אוטומטי כל דקה (60,000 מ"לש)
         setInterval(() => {
             const bar = document.getElementById('progress-bar');
             if (photos.length <= 1) {
@@ -344,6 +433,10 @@
 
         document.getElementById('upload-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!isAdminLoggedIn) {
+                msgEl.textContent = 'רק מנהל יכול להעלות תמונות.';
+                return;
+            }
             if (!compressedBase64) {
                 msgEl.textContent = 'בחר קודם תמונה מהמכשיר.';
                 return;
@@ -377,11 +470,9 @@
         async function start() {
             setStatus(false, 'מתחבר ל-Firestore...');
             try {
-                // ניסיון התחברות אנונימית שאינו עוצר קריאה/כתיבה ל-Firestore אם נכשל
                 try {
                     await signInAnonymously(auth);
                 } catch (_) {
-                    // ממשיכים ישירות לבדיקת Firestore
                 }
 
                 const initialSnap = await getDocs(photosCol);
