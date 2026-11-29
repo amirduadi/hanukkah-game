@@ -21,14 +21,17 @@
     <header class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
         <div>
             <h1 class="text-xl sm:text-2xl font-black text-white">סנכרון תמונות בזמן אמת • hanoka-5011a</h1>
-            <p id="status-detail" class="text-xs sm:text-sm text-slate-400">מתחבר ל-Firestore...</p>
+            <p id="status-detail" class="text-xs sm:text-sm text-slate-400">מכין ממשק ומתחבר ל-Firestore...</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
             <span id="cloud-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
                 מתחבר...
             </span>
-            <button onclick="switchTab('tv')" id="tab-tv" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white">מסך תצוגה</button>
-            <button onclick="switchTab('mobile')" id="tab-mobile" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">תצוגת נייד</button>
+            <button type="button" onclick="retryCloudSync()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 text-slate-200 hover:bg-slate-700">
+                בדוק ענן שוב
+            </button>
+            <button type="button" onclick="switchTab('tv')" id="tab-tv" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white">מסך תצוגה</button>
+            <button type="button" onclick="switchTab('mobile')" id="tab-mobile" class="px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700">תצוגת נייד</button>
         </div>
     </header>
 
@@ -36,7 +39,7 @@
     <main class="max-w-6xl w-full mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 flex-1">
 
         <!-- עמודה ימנית (5 עמודות): העלאת תמונה לענן -->
-        <section class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-4 h-fit">
+        <section id="upload-panel" class="lg:col-span-5 bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-4 h-fit">
             <h2 class="text-lg font-extrabold text-white">1. העלאת תמונה לענן</h2>
 
             <form id="upload-form" class="flex flex-col gap-3">
@@ -73,7 +76,7 @@
         </section>
 
         <!-- עמודה שמאלית (7 עמודות): תמונה פעילה (מעבר כל דקה) + גלריית כל התמונות -->
-        <section class="lg:col-span-7 flex flex-col gap-6">
+        <section id="viewer-panel" class="lg:col-span-7 flex flex-col gap-6">
 
             <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-4">
                 <div class="flex items-center justify-between">
@@ -91,7 +94,7 @@
                     </div>
                     <div class="flex items-center justify-between">
                         <span id="stage-title" class="text-base font-extrabold text-white"></span>
-                        <button onclick="nextSlideManual()" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg">
+                        <button type="button" onclick="nextSlideManual()" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg">
                             התמונה הבאה ←
                         </button>
                     </div>
@@ -104,7 +107,7 @@
             <div class="bg-slate-900/80 border border-slate-800 rounded-3xl p-5 flex flex-col gap-3">
                 <div class="flex items-center justify-between">
                     <h3 class="text-base font-extrabold text-white">כל התמונות המסונכרנות (<span id="total-count">0</span>)</h3>
-                    <button onclick="clearAllPhotos()" class="text-xs font-bold text-rose-400 hover:text-rose-300">מחק הכל</button>
+                    <button type="button" onclick="clearAllPhotos()" class="text-xs font-bold text-rose-400 hover:text-rose-300">מחק הכל</button>
                 </div>
                 <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
             </div>
@@ -114,31 +117,45 @@
 
     <script>
         const playerUrl = (() => {
-            const u = new URL(window.location.href);
-            u.searchParams.set('view', 'mobile');
-            return u.toString();
+            try {
+                const u = new URL(window.location.href);
+                u.searchParams.set('view', 'mobile');
+                return u.toString();
+            } catch (_) {
+                return window.location.href;
+            }
         })();
 
         document.getElementById('url-text').textContent = playerUrl;
         if (typeof QRCode !== 'undefined') {
-            new QRCode(document.getElementById('qr-box'), {
-                text: playerUrl,
-                width: 96,
-                height: 96,
-                colorDark: '#0f172a',
-                colorLight: '#ffffff'
-            });
+            try {
+                new QRCode(document.getElementById('qr-box'), {
+                    text: playerUrl,
+                    width: 96,
+                    height: 96,
+                    colorDark: '#0f172a',
+                    colorLight: '#ffffff'
+                });
+            } catch (e) {
+                console.warn('QR render skipped:', e);
+            }
         }
 
         window.switchTab = function (mode) {
             const tabTv = document.getElementById('tab-tv');
             const tabMobile = document.getElementById('tab-mobile');
+            const uploadPanel = document.getElementById('upload-panel');
+            const viewerPanel = document.getElementById('viewer-panel');
             if (mode === 'mobile') {
                 tabMobile.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white';
                 tabTv.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+                uploadPanel.classList.add('hidden');
+                viewerPanel.className = 'lg:col-span-12 flex flex-col gap-6';
             } else {
                 tabTv.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-indigo-600 text-white';
                 tabMobile.className = 'px-3.5 py-1.5 rounded-xl text-sm font-bold bg-slate-800 text-slate-300 hover:bg-slate-700';
+                uploadPanel.classList.remove('hidden');
+                viewerPanel.className = 'lg:col-span-7 flex flex-col gap-6';
             }
         };
 
@@ -185,6 +202,7 @@
         const SLIDE_MS = 60000; // דקה שלמה (60 שניות) לכל תמונה
         let compressedBase64 = '';
         let isCloudReady = false;
+        let unsubscribePhotos = null;
 
         function setStatus(ok, text) {
             isCloudReady = ok;
@@ -240,7 +258,7 @@
                     <img src="${p.imageData}" alt="" class="w-full h-24 object-cover rounded-xl">
                     <div class="flex items-center justify-between gap-1 px-1">
                         <span class="text-xs font-bold text-slate-200 truncate">${(p.title || `תמונה #${i + 1}`).replace(/</g, '&lt;')}</span>
-                        <button onclick="removePhoto('${p.id}')" class="text-[11px] text-rose-400 hover:text-rose-300 font-bold shrink-0">מחק</button>
+                        <button type="button" onclick="removePhoto('${p.id}')" class="text-[11px] text-rose-400 hover:text-rose-300 font-bold shrink-0">מחק</button>
                     </div>
                 </div>
             `).join('');
@@ -255,13 +273,21 @@
 
         window.removePhoto = async function (id) {
             if (!isCloudReady) return;
-            await deleteDoc(doc(photosCol, id));
+            try {
+                await deleteDoc(doc(photosCol, id));
+            } catch (err) {
+                msgEl.textContent = 'שגיאה במחיקה: ' + (err.message || err);
+            }
         };
 
         window.clearAllPhotos = async function () {
             if (!isCloudReady) return;
-            for (const p of photos) {
-                await deleteDoc(doc(photosCol, p.id));
+            try {
+                for (const p of photos) {
+                    await deleteDoc(doc(photosCol, p.id));
+                }
+            } catch (err) {
+                msgEl.textContent = 'שגיאה במחיקת הכל: ' + (err.message || err);
             }
         };
 
@@ -320,7 +346,7 @@
                 return;
             }
             if (!isCloudReady) {
-                msgEl.textContent = 'הענן עדיין לא מחובר.';
+                msgEl.textContent = 'הענן עדיין לא מחובר. לחץ "בדוק ענן שוב".';
                 return;
             }
             const btn = document.getElementById('publish-btn');
@@ -346,6 +372,7 @@
         });
 
         async function start() {
+            setStatus(false, 'מתחבר ל-Firebase Anonymous Auth...');
             try {
                 await signInAnonymously(auth);
                 setStatus(true, 'מסונכרן בזמן אמת מול פרויקט hanoka-5011a');
@@ -355,7 +382,11 @@
                 initialSnap.forEach((d) => initialList.push({ id: d.id, ...d.data() }));
                 applyPhotosList(initialList);
 
-                onSnapshot(photosCol, (snap) => {
+                if (typeof unsubscribePhotos === 'function') {
+                    unsubscribePhotos();
+                }
+
+                unsubscribePhotos = onSnapshot(photosCol, (snap) => {
                     const list = [];
                     snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
                     applyPhotosList(list);
@@ -367,6 +398,10 @@
             }
         }
 
+        window.retryCloudSync = start;
+
+        renderStage();
+        renderGallery();
         start();
     </script>
 </body>
