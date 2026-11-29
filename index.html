@@ -748,10 +748,10 @@
         let storedAdminPin = localStorage.getItem(LOCAL_KEYS.PIN) || '1234';
 
         function loadFromLocalStorage() {
+            // ניקוי אוטומטי של תמונות בדיקה ישנות מהזיכרון המקומי כדי למנוע התנגשות עם הענן
             try {
-                const rawPhotos = localStorage.getItem(LOCAL_KEYS.PHOTOS);
-                activePhotos = rawPhotos ? JSON.parse(rawPhotos) : [];
-                activePhotos.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                localStorage.removeItem(LOCAL_KEYS.PHOTOS);
+                activePhotos = [];
 
                 const rawLb = localStorage.getItem(LOCAL_KEYS.LEADERBOARD);
                 leaderboardData = rawLb ? JSON.parse(rawLb) : [];
