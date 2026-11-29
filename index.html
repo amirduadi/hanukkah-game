@@ -381,7 +381,13 @@
         </div>
 
         <div class="glass-panel rounded-3xl p-5 border border-white/10">
-            <h2 class="text-sm font-bold text-slate-300 mb-3">בחרו תמונה לניחוש:</h2>
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-sm font-bold text-slate-300">בחרו תמונה לניחוש:</h2>
+                <button type="button" onclick="window.location.reload()" class="text-xs text-indigo-300 hover:text-white flex items-center gap-1 bg-indigo-500/10 px-2.5 py-1 rounded-lg border border-indigo-500/20">
+                    <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+                    <span>רענן תמונות</span>
+                </button>
+            </div>
             <div id="player-photos-grid" class="grid grid-cols-3 gap-3"></div>
         </div>
 
@@ -748,10 +754,9 @@
         let storedAdminPin = localStorage.getItem(LOCAL_KEYS.PIN) || '1234';
 
         function loadFromLocalStorage() {
-            // ניקוי אוטומטי של תמונות בדיקה ישנות מהזיכרון המקומי כדי למנוע התנגשות עם הענן
             try {
-                localStorage.removeItem(LOCAL_KEYS.PHOTOS);
-                activePhotos = [];
+                const rawPhotos = localStorage.getItem(LOCAL_KEYS.PHOTOS);
+                activePhotos = rawPhotos ? JSON.parse(rawPhotos) : [];
 
                 const rawLb = localStorage.getItem(LOCAL_KEYS.LEADERBOARD);
                 leaderboardData = rawLb ? JSON.parse(rawLb) : [];
@@ -825,6 +830,9 @@
                 });
                 list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
                 activePhotos = list;
+                try {
+                    localStorage.setItem(LOCAL_KEYS.PHOTOS, JSON.stringify(list));
+                } catch (e) {}
                 renderAllUI();
             }, (err) => {
                 lastCloudError = err.message || String(err);
