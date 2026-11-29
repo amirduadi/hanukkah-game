@@ -101,7 +101,6 @@
             animation: slideDownBounce 0.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
 
-        /* התאמת סרגל גלילה */
         ::-webkit-scrollbar {
             width: 6px;
         }
@@ -118,12 +117,10 @@
 
     <!-- שכבת רקע דקורטיבית עשירה וחגיגית של חנוכה -->
     <div id="hanukkah-bg-decor" class="fixed inset-0 pointer-events-none overflow-hidden z-0 select-none">
-        <!-- הילות אור חמות וצבעוניות ברקע -->
         <div class="absolute -top-32 right-1/4 w-[500px] h-[500px] bg-amber-500/15 rounded-full blur-3xl"></div>
         <div class="absolute top-1/3 left-1/4 w-[450px] h-[450px] bg-purple-600/15 rounded-full blur-3xl"></div>
         <div class="absolute -bottom-24 right-1/3 w-[500px] h-[500px] bg-orange-500/10 rounded-full blur-3xl"></div>
 
-        <!-- שרשרת אורות חגיגית בחלק העליון של המסך -->
         <svg class="absolute top-0 left-0 w-full h-24 opacity-60" viewBox="0 0 1440 100" preserveAspectRatio="none">
             <path d="M0,10 Q360,85 720,15 T1440,10" fill="none" stroke="rgba(251, 191, 36, 0.35)" stroke-width="2"/>
             <circle cx="180" cy="43" r="5" fill="#fbbf24" class="candle-glow"/>
@@ -135,7 +132,6 @@
             <circle cx="1260" cy="43" r="5" fill="#fbbf24" class="candle-glow"/>
         </svg>
 
-        <!-- חנוכייה מאוירת מוארת בפינה התחתונה -->
         <svg class="absolute -bottom-4 left-6 w-64 h-64 sm:w-80 sm:h-80 opacity-20" viewBox="0 0 200 200">
             <g fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round">
                 <path d="M65,185 L135,185 M100,185 L100,60"/>
@@ -157,7 +153,6 @@
             </g>
         </svg>
 
-        <!-- אייקוני חג עשירים מרחפים בכל המסך -->
         <div class="absolute top-14 right-10 text-6xl sm:text-7xl opacity-35 candle-glow">🕎</div>
         <div class="absolute top-20 left-1/4 text-5xl sm:text-6xl opacity-30 hanukkah-float">🍩</div>
         <div class="absolute bottom-14 right-12 text-5xl sm:text-6xl opacity-30 candle-glow">🕯️</div>
@@ -168,13 +163,12 @@
         <div class="absolute top-12 left-1/2 text-4xl opacity-30 candle-glow">🕯️</div>
         <div class="absolute bottom-10 right-1/2 text-4xl opacity-25 hanukkah-float-slow">🪙</div>
 
-        <!-- ניצוצות אור זהובים עולים ברקע -->
         <div class="absolute bottom-20 right-1/5 text-amber-300 text-xl sparkle-particle">✨</div>
         <div class="absolute bottom-32 left-1/3 text-amber-200 text-2xl sparkle-particle" style="animation-delay: 2s;">✨</div>
         <div class="absolute bottom-16 right-2/3 text-yellow-400 text-lg sparkle-particle" style="animation-delay: 4s;">✨</div>
     </div>
 
-    <!-- סרגל ניווט עליון צף למעבר מהיר בין מצבים (טלוויזיה / נייד / ניהול) -->
+    <!-- סרגל ניווט עליון צף למעבר מהיר בין מצבים -->
     <nav id="top-nav" class="fixed top-4 left-4 z-50 flex items-center gap-2 glass-panel px-3 py-2 rounded-full shadow-2xl transition-opacity duration-300">
         <button onclick="switchMode('tv')" id="btn-mode-tv" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full text-sm font-semibold transition-all bg-indigo-600 text-white shadow-lg shadow-indigo-500/30">
             <i data-lucide="tv" class="w-4 h-4"></i>
@@ -193,7 +187,7 @@
         </button>
     </nav>
 
-    <!-- התראת ניחוש נכון בזמן אמת (מופיעה על מסך הטלוויזיה) -->
+    <!-- התראת ניחוש נכון בזמן אמת -->
     <div id="live-celebration-banner" class="hidden fixed top-8 left-1/2 -translate-x-1/2 z-50 w-full max-w-xl px-4">
         <div class="bg-gradient-to-l from-emerald-600 via-teal-500 to-cyan-600 p-1 rounded-3xl shadow-[0_0_50px_rgba(16,185,129,0.5)] toast-enter">
             <div class="bg-slate-950/90 backdrop-blur-xl rounded-[22px] px-6 py-4 flex items-center gap-4">
@@ -215,7 +209,7 @@
         </div>
     </div>
 
-    <!-- הודעת מערכת כללית (מחליפה alert) -->
+    <!-- הודעת מערכת כללית -->
     <div id="system-toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 glass-panel border border-indigo-500/40 text-white px-6 py-3 rounded-2xl shadow-2xl flex items-center gap-3 transition-all">
         <i data-lucide="info" class="w-5 h-5 text-indigo-400"></i>
         <span id="system-toast-msg" class="text-sm font-medium"></span>
@@ -228,14 +222,10 @@
         
         <!-- צד ימין (ראשי - 70%): תצוגת התמונות המתחלפות -->
         <section class="relative flex-1 lg:w-[70%] h-[55vh] lg:h-full rounded-3xl overflow-hidden glass-panel shadow-2xl flex flex-col justify-between group">
-            
-            <!-- תמונת הרקע המטושטשת למילוי יחס מסך טלוויזיה -->
             <img id="tv-bg-blur" src="" alt="" class="absolute inset-0 w-full h-full object-cover blur-2xl opacity-30 scale-110 transition-all duration-1000 pointer-events-none">
-            
-            <!-- שכבת גרדיאנט עליונה ותחתונה לקריאות מושלמת -->
             <div class="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-slate-950/70 z-10 pointer-events-none"></div>
 
-            <!-- כותרת עליונה על גבי התמונה -->
+            <!-- כותרת עליונה -->
             <div class="relative z-20 p-6 sm:p-8 flex items-center justify-between">
                 <div class="flex items-center gap-4">
                     <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-amber-500/30 text-2xl sm:text-3xl candle-glow">
@@ -251,19 +241,18 @@
                     </div>
                 </div>
 
-                <!-- אינדיקטור תמונה נוכחית -->
                 <div id="tv-slide-badge" class="glass-panel px-5 py-2.5 rounded-2xl flex items-center gap-3 border border-white/15">
-                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                    <span id="tv-slide-counter" class="text-lg sm:text-xl font-extrabold text-white">טוען תמונות...</span>
+                    <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                    <span id="tv-slide-counter" class="text-lg sm:text-xl font-extrabold text-white">מתחבר לענן...</span>
                 </div>
             </div>
 
             <!-- מרכז: התמונה הראשית המתחלפת -->
             <div class="relative z-10 flex-1 flex items-center justify-center p-4 sm:p-8 overflow-hidden">
-                <div id="tv-empty-state" class="hidden text-center max-w-md p-8 glass-card rounded-3xl">
+                <div id="tv-empty-state" class="text-center max-w-md p-8 glass-card rounded-3xl">
                     <i data-lucide="image-plus" class="w-16 h-16 text-indigo-400 mx-auto mb-4"></i>
                     <h2 class="text-2xl font-bold text-white mb-2">עדיין לא הועלו תמונות להיום</h2>
-                    <p class="text-slate-400 mb-6">עברו ללשונית "ניהול תמונות" כדי להעלות 2-3 תמונות יומיות או לטעון תמונות לדוגמה.</p>
+                    <p class="text-slate-400 mb-6">עברו ללשונית "ניהול תמונות" (קוד 1234) כדי להעלות תמונות או לטעון תמונות לדוגמה.</p>
                     <button onclick="switchMode('admin')" class="bg-indigo-600 hover:bg-indigo-500 text-white font-bold px-6 py-3 rounded-xl transition-all">
                         מעבר להעלאת תמונות
                     </button>
@@ -272,12 +261,12 @@
                 <img id="tv-main-image" src="" alt="תמונת חידה" class="hidden max-h-full max-w-full object-contain rounded-2xl shadow-[0_20px_60px_rgba(0,0,0,0.8)] border border-white/10">
             </div>
 
-            <!-- תחתית: רמז לתמונה, נקודות ניווט וטיימר התקדמות -->
+            <!-- תחתית: רמז לתמונה -->
             <div class="relative z-20 p-6 sm:p-8 pt-0">
                 <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
                     <div>
                         <div id="tv-photo-label" class="inline-block bg-indigo-600/90 text-white text-sm font-bold px-3.5 py-1 rounded-lg mb-2">
-                            תמונה #1
+                            ממתין לתמונות
                         </div>
                         <p id="tv-photo-hint" class="text-lg sm:text-2xl font-medium text-slate-200">
                             זהו את הדמות שבתמונה וצברו נקודות!
@@ -288,7 +277,6 @@
                     </div>
                 </div>
 
-                <!-- סרגל התקדמות ויזואלי עדין להחלפת שקופית -->
                 <div class="w-full h-1.5 bg-slate-800/80 rounded-full overflow-hidden">
                     <div id="tv-progress-bar" class="h-full bg-gradient-to-l from-indigo-500 via-purple-500 to-pink-500 w-0 transition-all duration-100 ease-linear"></div>
                 </div>
@@ -302,7 +290,6 @@
             <div class="glass-panel rounded-3xl p-5 sm:p-6 flex items-center gap-5 border border-indigo-500/20 shadow-xl relative overflow-hidden">
                 <div class="absolute -left-10 -top-10 w-32 h-32 bg-indigo-600/20 rounded-full blur-2xl pointer-events-none"></div>
                 
-                <!-- קונטיינר QR -->
                 <div class="bg-white p-3 rounded-2xl shrink-0 shadow-lg">
                     <div id="qrcode-container" class="w-28 h-28 sm:w-32 sm:h-32 flex items-center justify-center"></div>
                 </div>
@@ -332,7 +319,7 @@
                 </div>
             </div>
 
-            <!-- כרטיס טבלת מובילים חיה (Top 5) -->
+            <!-- כרטיס טבלת מובילים חיה -->
             <div class="glass-panel rounded-3xl p-5 sm:p-6 flex-1 flex flex-col overflow-hidden shadow-xl">
                 <div class="flex items-center justify-between mb-4 pb-3 border-b border-white/10">
                     <div class="flex items-center gap-2.5">
@@ -350,7 +337,6 @@
                     </span>
                 </div>
 
-                <!-- רשימת 5 המובילים -->
                 <div id="tv-leaderboard-list" class="flex-1 flex flex-col justify-start gap-2.5 overflow-y-auto pr-1">
                     <div class="text-center text-slate-500 py-8 text-sm">
                         עדיין אין נקודות בדירוג. היו הראשונים לנחש!
@@ -366,7 +352,6 @@
     <!-- ========================================================= -->
     <main id="view-player" class="hidden relative z-10 flex-1 max-w-lg w-full mx-auto px-4 pt-20 pb-10 flex-col gap-6">
         
-        <!-- כותרת מובייל -->
         <div class="text-center">
             <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-indigo-600 shadow-lg shadow-amber-500/30 mb-3 text-3xl candle-glow">
                 🕎
@@ -376,7 +361,6 @@
             <p class="text-slate-300 text-sm mt-1">זהו את חברי הקומה בתמונות, אכלו סופגנייה וטפסו לראש הטבלה! 🍩</p>
         </div>
 
-        <!-- שלב 1: הזנת שם השחקן -->
         <div class="glass-panel rounded-3xl p-5 border border-white/10">
             <label for="player-name-input" class="block text-sm font-bold text-slate-300 mb-2">
                 השם המלא או הכינוי שלך (יוצג בטבלת המובילים):
@@ -396,16 +380,12 @@
             </div>
         </div>
 
-        <!-- שלב 2: בחירת תמונה מתוך התמונות הפעילות של היום -->
         <div class="glass-panel rounded-3xl p-5 border border-white/10">
             <h2 class="text-sm font-bold text-slate-300 mb-3">בחרו תמונה לניחוש:</h2>
-            <div id="player-photos-grid" class="grid grid-cols-3 gap-3">
-                <!-- כרטיסיות התמונות ייווצרו דינמית -->
-            </div>
+            <div id="player-photos-grid" class="grid grid-cols-3 gap-3"></div>
         </div>
 
-        <!-- שלב 3: תצוגת התמונה שנבחרה ושדה הניחוש -->
-        <div id="player-guess-card" class="glass-panel rounded-3xl p-5 border border-white/10 flex flex-col gap-4">
+        <div id="player-guess-card" class="hidden glass-panel rounded-3xl p-5 border border-white/10 flex flex-col gap-4">
             <div class="relative rounded-2xl overflow-hidden bg-slate-950 aspect-video flex items-center justify-center border border-white/10">
                 <img id="player-selected-img" src="" alt="תמונה נבחרת" class="max-h-full max-w-full object-contain">
                 <span id="player-selected-badge" class="absolute top-3 right-3 bg-slate-950/80 backdrop-blur-md text-white text-xs font-bold px-3 py-1 rounded-lg border border-white/10">
@@ -417,7 +397,6 @@
                 רמז: מי מסתתר בתמונה?
             </p>
 
-            <!-- טופס שליחת ניחוש -->
             <form id="guess-form" onsubmit="handleGuessSubmit(event)" class="flex flex-col gap-3">
                 <label for="guess-input" class="text-sm font-bold text-slate-300">מי בתמונה?</label>
                 <input type="text" id="guess-input" required placeholder="הקלידו שם מלא או כינוי..." 
@@ -429,11 +408,9 @@
                 </button>
             </form>
 
-            <!-- חיווי תוצאת ניחוש -->
             <div id="guess-feedback" class="hidden rounded-2xl p-4 text-center font-bold text-base"></div>
         </div>
 
-        <!-- מיני טבלת מובילים במובייל -->
         <div class="glass-panel rounded-3xl p-5 border border-white/10">
             <h3 class="text-base font-extrabold text-white mb-3 flex items-center gap-2">
                 <i data-lucide="trophy" class="w-4 h-4 text-amber-400"></i>
@@ -448,7 +425,6 @@
     <!-- ========================================================= -->
     <main id="view-admin" class="hidden relative z-10 flex-1 max-w-5xl w-full mx-auto px-4 pt-20 pb-12 flex-col gap-8">
         
-        <!-- מסך נעילת מנהל (דורש קוד גישה) -->
         <div id="admin-lock-screen" class="max-w-md w-full mx-auto my-auto glass-panel rounded-3xl p-8 border border-amber-500/30 text-center shadow-2xl">
             <div class="w-16 h-16 rounded-2xl bg-amber-500/20 border border-amber-500/40 text-amber-400 flex items-center justify-center mx-auto mb-4">
                 <i data-lucide="lock" class="w-8 h-8"></i>
@@ -463,10 +439,9 @@
                     כניסת מנהל
                 </button>
             </form>
-            <p class="text-xs text-slate-500 mt-4">קוד ברירת מחדל ראשוני: <span class="text-slate-300 font-mono font-bold">1234</span> (ניתן לשינוי לאחר הכניסה)</p>
+            <p class="text-xs text-slate-500 mt-4">קוד ברירת מחדל ראשוני: <span class="text-slate-300 font-mono font-bold">1234</span></p>
         </div>
 
-        <!-- תוכן פאנל הניהול (נחשף רק לאחר אימות מנהל) -->
         <div id="admin-unlocked-content" class="hidden flex-col gap-8">
             <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-6">
                 <div>
@@ -475,7 +450,7 @@
                         <span>מצב מנהל מאומת • משחק חנוכה</span>
                     </div>
                     <h1 class="text-3xl font-black text-white">הכר את חברי הקומה - ניהול תמונות ודירוג</h1>
-                    <p class="text-slate-400 text-sm mt-1">רק מנהל מורשה יכול להוסיף תמונות או לשנות את טבלת הדירוג.</p>
+                    <p class="text-slate-400 text-sm mt-1">כל תמונה שתעלה תסתנכרן בזמן אמת מול כל המכשירים.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
                     <button onclick="openChangePinModal()" class="bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 font-bold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2">
@@ -494,7 +469,7 @@
                         <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
                         אפס טבלת דירוג
                     </button>
-                    <button onclick="lockAdminPanel()" class="bg-slate-900 hover:bg-slate-800 text-slate-300 border border-white/10 font-bold text-sm px-3.5 py-2.5 rounded-xl transition-all flex items-center gap-1.5" title="נעל ממשק ניהול">
+                    <button onclick="lockAdminPanel()" class="bg-slate-900 hover:bg-slate-800 text-slate-300 border border-white/10 font-bold text-sm px-3.5 py-2.5 rounded-xl transition-all flex items-center gap-1.5">
                         <i data-lucide="lock" class="w-4 h-4"></i>
                         נעל
                     </button>
@@ -502,8 +477,6 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
-                
-                <!-- טופס העלאת תמונה חדשה (5 עמודות) -->
                 <div class="lg:col-span-5 glass-panel rounded-3xl p-6 border border-white/10 h-fit">
                     <h2 class="text-xl font-extrabold text-white mb-4 flex items-center gap-2">
                         <i data-lucide="plus-circle" class="w-5 h-5 text-indigo-400"></i>
@@ -511,8 +484,6 @@
                     </h2>
 
                     <form id="admin-add-photo-form" onsubmit="handleAddPhoto(event)" class="flex flex-col gap-4">
-                        
-                        <!-- בחירת קובץ מהמחשב/נייד -->
                         <div>
                             <label class="block text-sm font-bold text-slate-300 mb-1.5">1. העלאת תמונה מהמכשיר:</label>
                             <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl cursor-pointer bg-slate-900/50 hover:bg-slate-900 transition-all overflow-hidden relative">
@@ -526,14 +497,12 @@
                             </label>
                         </div>
 
-                        <!-- או הדבקת קישור URL -->
                         <div>
                             <label for="admin-url-input" class="block text-xs font-bold text-slate-400 mb-1">או הדביקו קישור ישיר לתמונה (URL):</label>
                             <input type="url" id="admin-url-input" placeholder="https://example.com/photo.jpg" 
                                 class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-600 outline-none focus:border-indigo-500">
                         </div>
 
-                        <!-- הגדרת התשובות הנכונות -->
                         <div>
                             <label for="admin-answers-input" class="block text-sm font-bold text-slate-300 mb-1">
                                 2. מי בתמונה? (תשובות נכונות) <span class="text-rose-400">*</span>
@@ -543,7 +512,6 @@
                             <p class="text-[11px] text-slate-400 mt-1">ניתן להזין מספר שמות או כינויים מופרדים בפסיק (,).</p>
                         </div>
 
-                        <!-- רמז אופציונלי שיוצג על מסך הטלוויזיה -->
                         <div>
                             <label for="admin-hint-input" class="block text-sm font-bold text-slate-300 mb-1">
                                 3. רמז / כותרת שתוצג בטלוויזיה (אופציונלי):
@@ -559,21 +527,15 @@
                     </form>
                 </div>
 
-                <!-- עמודה שמאלית (7 עמודות): ניהול תמונות + ניהול טבלת הדירוג -->
                 <div class="lg:col-span-7 flex flex-col gap-6">
-                    <!-- רשימת התמונות הפעילות -->
                     <div class="flex flex-col gap-4">
                         <div class="flex items-center justify-between">
                             <h2 class="text-xl font-extrabold text-white">התמונות הפעילות כרגע (<span id="admin-photos-count">0</span>)</h2>
                             <span class="text-xs text-slate-400">מומלץ להציג 2-3 תמונות בכל יום</span>
                         </div>
-
-                        <div id="admin-photos-list" class="flex flex-col gap-4">
-                            <!-- כרטיסיות התמונות ייווצרו דינמית -->
-                        </div>
+                        <div id="admin-photos-list" class="flex flex-col gap-4"></div>
                     </div>
 
-                    <!-- ניהול ועריכת ניקוד בדירוג (למנהל בלבד) -->
                     <div class="glass-panel rounded-3xl p-6 border border-white/10 flex flex-col gap-4">
                         <div class="flex items-center justify-between">
                             <div>
@@ -584,12 +546,9 @@
                                 <p class="text-xs text-slate-400">הוספה/הפחתה של נקודות או הסרת משתתף מהדירוג</p>
                             </div>
                         </div>
-                        <div id="admin-leaderboard-manage" class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1">
-                            <!-- יאוכלס דינמית -->
-                        </div>
+                        <div id="admin-leaderboard-manage" class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1"></div>
                     </div>
                 </div>
-
             </div>
         </div>
     </main>
@@ -607,7 +566,7 @@
         </div>
     </div>
 
-    <!-- מודאל הגדרת חיבור ענן Firebase לשיתוף בין הטלוויזיה לניידים -->
+    <!-- מודאל סטטוס חיבור ענן Firebase -->
     <div id="cloud-config-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel border border-emerald-500/30 rounded-3xl max-w-lg w-full p-6 text-right shadow-2xl">
             <div class="flex items-center justify-between mb-3">
@@ -617,10 +576,10 @@
                 </h3>
                 <span id="cloud-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">מחובר לענן פעיל</span>
             </div>
-            <p class="text-xs text-slate-300 leading-relaxed mb-3">
-                הפרויקט שלך <strong>hanoka-5011a</strong> כבר מוטמע בקובץ זה. כל תמונה וניחוש מסתנכרנים אוטומטית בזמן אמת בין המחשב, הטלוויזיה וכל הטלפונים הניידים.
+            <p id="cloud-status-detail" class="text-xs text-slate-300 leading-relaxed mb-3">
+                הפרויקט שלך <strong>hanoka-5011a</strong> מחובר ומשתף תמונות וניקוד בזמן אמת בין המחשב, הטלוויזיה וכל הטלפונים הניידים.
             </p>
-            <textarea id="firebase-config-textarea" rows="4" dir="ltr" placeholder='אופציונלי: הדבק כאן הגדרות חלופיות...' class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-emerald-300 mb-4 outline-none focus:border-emerald-500"></textarea>
+            <textarea id="firebase-config-textarea" rows="3" dir="ltr" placeholder='אופציונלי: הדבק כאן הגדרות חלופיות...' class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-emerald-300 mb-4 outline-none focus:border-emerald-500"></textarea>
             <div class="flex gap-3">
                 <button onclick="document.getElementById('cloud-config-modal').classList.add('hidden')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl">סגור</button>
                 <button onclick="saveCloudConfig()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl">עדכן הגדרות</button>
@@ -628,7 +587,7 @@
         </div>
     </div>
 
-    <!-- מודאל אישור פעולות (כגון איפוס טבלה) -->
+    <!-- מודאל אישור פעולות -->
     <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
         <div class="glass-panel border border-rose-500/30 rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl">
             <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center mx-auto mb-3">
@@ -643,10 +602,69 @@
         </div>
     </div>
 
+    <!-- סקריפט ראשי לאתחול מיידי של QR וממשק המשתמש -->
+    <script>
+        // יצירת קוד QR מיידית עם טעינת הדף (ללא תלות בענן)
+        function initImmediateUI() {
+            if (typeof lucide !== 'undefined') {
+                lucide.createIcons();
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('mode') === 'player') {
+                const views = { tv: document.getElementById('view-tv'), player: document.getElementById('view-player'), admin: document.getElementById('view-admin') };
+                const btns = { tv: document.getElementById('btn-mode-tv'), player: document.getElementById('btn-mode-player'), admin: document.getElementById('btn-mode-admin') };
+                if (views.tv && views.player) {
+                    views.tv.classList.add('hidden');
+                    views.tv.classList.remove('flex');
+                    views.player.classList.remove('hidden');
+                    views.player.classList.add('flex');
+                    if (btns.tv && btns.player) {
+                        btns.tv.classList.remove('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/30');
+                        btns.tv.classList.add('text-slate-300');
+                        btns.player.classList.add('bg-indigo-600', 'text-white', 'shadow-lg', 'shadow-indigo-500/30');
+                        btns.player.classList.remove('text-slate-300');
+                    }
+                }
+            }
+
+            const container = document.getElementById('qrcode-container');
+            const currentUrl = new URL(window.location.href);
+            currentUrl.searchParams.set('mode', 'player');
+            const finalPlayerUrl = currentUrl.toString();
+
+            const urlDisplay = document.getElementById('tv-url-display');
+            if (urlDisplay) {
+                urlDisplay.textContent = finalPlayerUrl;
+            }
+
+            if (container) {
+                container.innerHTML = '';
+                if (typeof QRCode !== 'undefined') {
+                    new QRCode(container, {
+                        text: finalPlayerUrl,
+                        width: 128,
+                        height: 128,
+                        colorDark: "#0f172a",
+                        colorLight: "#ffffff",
+                        correctLevel: QRCode.CorrectLevel.M
+                    });
+                } else {
+                    const fallbackImg = document.createElement('img');
+                    fallbackImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(finalPlayerUrl)}`;
+                    fallbackImg.alt = "QR Code";
+                    fallbackImg.className = "w-full h-full object-contain";
+                    container.appendChild(fallbackImg);
+                }
+            }
+        }
+        window.addEventListener('DOMContentLoaded', initImmediateUI);
+    </script>
+
     <!-- מנוע סנכרון ענן בזמן אמת (Firebase hanoka-5011a + גיבוי מקומי חכם) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore,
             collection,
@@ -659,7 +677,7 @@
             getDocs
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // הגדרות פרויקט ה-Firebase שלך (hanoka-5011a) מוטמעות ומוכנות לשיתוף בזמן אמת:
+        // הגדרות פרויקט ה-Firebase שלך (hanoka-5011a)
         const defaultProjectFirebaseConfig = {
             apiKey: "AIzaSyDAggiMc54xSWosOASNG1hEUr4_nE9VNpo",
             authDomain: "hanoka-5011a.firebaseapp.com",
@@ -684,8 +702,8 @@
         let db = null;
         let currentUser = null;
         let useLocalFallback = false;
+        let lastCloudError = '';
 
-        // מפתחות אחסון מקומי לגיבוי
         const LOCAL_KEYS = {
             PHOTOS: 'hanukkah_game_photos_v1',
             LEADERBOARD: 'hanukkah_game_leaderboard_v1',
@@ -693,12 +711,10 @@
             PLAYER: 'hanukkah_game_player_v1'
         };
 
-        // נתיבי Firestore תקניים
         const getPhotosCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'photos');
         const getLeaderboardCol = () => collection(db, 'artifacts', appId, 'public', 'data', 'leaderboard');
         const getSettingsDoc = () => doc(db, 'artifacts', appId, 'public', 'data', 'settings', 'game_config');
 
-        // מצב האפליקציה הגלובלי
         let activePhotos = [];
         let leaderboardData = [];
         let currentSlideIndex = 0;
@@ -706,7 +722,6 @@
         const SLIDE_DURATION_MS = 9000;
         let slideInterval = null;
 
-        // מזהה שחקן מקומי ורשימת תמונות שכבר פתר
         let playerProfile = {
             id: 'player_' + Math.random().toString(36).substring(2, 10),
             name: '',
@@ -732,42 +747,6 @@
         let isAdminAuthenticated = false;
         let storedAdminPin = localStorage.getItem(LOCAL_KEYS.PIN) || '1234';
 
-        // אתחול אייקונים ראשוני
-        lucide.createIcons();
-
-        // בדיקה אם המשתמש הגיע דרך סריקת QR עם פרמטר ?mode=player
-        const urlParams = new URLSearchParams(window.location.search);
-        if (urlParams.get('mode') === 'player') {
-            switchMode('player');
-        }
-
-        // יצירת קוד QR דינמי המצביע למצב מובייל
-        function generateQRCode() {
-            const container = document.getElementById('qrcode-container');
-            if (!container) return;
-            container.innerHTML = '';
-            const currentUrl = new URL(window.location.href);
-            currentUrl.searchParams.set('mode', 'player');
-            
-            const urlDisplay = document.getElementById('tv-url-display');
-            if (urlDisplay) {
-                urlDisplay.textContent = currentUrl.toString();
-            }
-
-            if (typeof QRCode !== 'undefined') {
-                new QRCode(container, {
-                    text: currentUrl.toString(),
-                    width: 128,
-                    height: 128,
-                    colorDark: "#0f172a",
-                    colorLight: "#ffffff",
-                    correctLevel: QRCode.CorrectLevel.M
-                });
-            }
-        }
-        generateQRCode();
-
-        // סנכרון מקומי (גיבוי במידה ואין רשת)
         function loadFromLocalStorage() {
             try {
                 const rawPhotos = localStorage.getItem(LOCAL_KEYS.PHOTOS);
@@ -779,9 +758,7 @@
                 leaderboardData.sort((a, b) => (b.score || 0) - (a.score || 0));
 
                 storedAdminPin = localStorage.getItem(LOCAL_KEYS.PIN) || '1234';
-            } catch (e) {
-                console.error("שגיאה בקריאת נתונים מקומיים:", e);
-            }
+            } catch (e) {}
             renderAllUI();
         }
 
@@ -805,19 +782,11 @@
             updatePlayerScoreDisplay();
         }
 
-        window.addEventListener('storage', (e) => {
-            if (useLocalFallback && Object.values(LOCAL_KEYS).includes(e.key)) {
-                loadFromLocalStorage();
-            }
-        });
+        // הצג מיד את הממשק לפני שמחכים לרשת
+        renderAllUI();
 
-        // אתחול אימות והאזנה בזמן אמת ל-Firebase
         async function initCloudSync() {
-            if (!firebaseConfig) {
-                useLocalFallback = true;
-                loadFromLocalStorage();
-                return;
-            }
+            const dot = document.getElementById('cloud-dot');
             try {
                 app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
@@ -829,12 +798,17 @@
                 if (currentUser) {
                     playerProfile.id = currentUser.uid;
                     useLocalFallback = false;
+                    if (dot) {
+                        dot.classList.remove('bg-amber-400');
+                        dot.classList.add('bg-emerald-400');
+                    }
                     subscribeToCloudData();
                 } else {
                     useLocalFallback = true;
                     loadFromLocalStorage();
                 }
             } catch (err) {
+                lastCloudError = err.message || String(err);
                 console.warn("מעבר לגיבוי מקומי עקב שגיאת חיבור:", err);
                 useLocalFallback = true;
                 loadFromLocalStorage();
@@ -853,7 +827,7 @@
                 activePhotos = list;
                 renderAllUI();
             }, (err) => {
-                console.error("שגיאת קריאת תמונות מהענן:", err);
+                lastCloudError = err.message || String(err);
                 useLocalFallback = true;
                 loadFromLocalStorage();
             });
@@ -928,13 +902,16 @@
         window.openCloudConfigModal = function() {
             if (!isAdminAuthenticated) return;
             const badge = document.getElementById('cloud-status-badge');
+            const detail = document.getElementById('cloud-status-detail');
             const textarea = document.getElementById('firebase-config-textarea');
             if (!useLocalFallback && currentUser) {
                 badge.textContent = 'מחובר לענן פעיל (hanoka-5011a)';
                 badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
+                detail.innerHTML = 'הפרויקט שלך <strong>hanoka-5011a</strong> מחובר ומשתף תמונות וניקוד בזמן אמת בין המחשב, הטלוויזיה וכל הטלפונים הניידים.';
             } else {
                 badge.textContent = 'מצב גיבוי מקומי';
                 badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
+                detail.innerHTML = `פועל כרגע במצב גיבוי מקומי. ${lastCloudError ? `<br><span class="text-rose-400">פירוט: ${escapeHtml(lastCloudError)}</span>` : ''}`;
             }
             textarea.value = savedCloudConfig ? JSON.stringify(savedCloudConfig, null, 2) : '';
             document.getElementById('cloud-config-modal').classList.remove('hidden');
@@ -977,16 +954,11 @@
             if (!useLocalFallback && currentUser) {
                 try {
                     await setDoc(getSettingsDoc(), { adminPin: newPin }, { merge: true });
-                } catch (err) {
-                    console.error("שגיאה בעדכון קוד בענן:", err);
-                }
+                } catch (err) {}
             }
             showSystemToast("קוד המנהל עודכן ונשמר בהצלחה!");
         };
 
-        // =========================================================
-        // 2. לוגיקת מסך הטלוויזיה (Slideshow & Celebrations)
-        // =========================================================
         function renderTVSlideshow() {
             const emptyState = document.getElementById('tv-empty-state');
             const mainImg = document.getElementById('tv-main-image');
@@ -1000,10 +972,10 @@
                 emptyState.classList.remove('hidden');
                 mainImg.classList.add('hidden');
                 bgBlur.src = '';
-                counter.textContent = 'אין תמונות פעילות';
+                counter.textContent = useLocalFallback ? 'מוכן (מקומי)' : 'מחובר לענן';
                 label.textContent = 'ממתין לתמונות';
                 hint.textContent = 'היכנסו לממשק הניהול כדי להעלות תמונות';
-                solvedCount.textContent = '';
+                solvedCount.textContent = '0 עוברים ושבים זיהו';
                 clearInterval(slideInterval);
                 slideInterval = null;
                 return;
@@ -1078,9 +1050,6 @@
             }, 6000);
         }
 
-        // =========================================================
-        // 3. רינדור טבלת המובילים (TV + Mobile)
-        // =========================================================
         function renderLeaderboards() {
             const tvList = document.getElementById('tv-leaderboard-list');
             const mobileList = document.getElementById('player-mini-leaderboard');
@@ -1128,9 +1097,6 @@
             `).join('');
         }
 
-        // =========================================================
-        // 4. ממשק שחקן / מובייל (Player Mode)
-        // =========================================================
         window.savePlayerName = function() {
             const input = document.getElementById('player-name-input');
             const name = input.value.trim();
@@ -1182,7 +1148,7 @@
                 `;
             }).join('');
 
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
             updateSelectedPhotoDetails();
         }
 
@@ -1321,7 +1287,6 @@
 
                         renderPlayerPhotosGrid();
                     } catch (err) {
-                        console.error("שגיאה בעדכון ניקוד בענן:", err);
                         showSystemToast("הניחוש נכון, אך הייתה בעיה בסנכרון לענן.");
                     }
                 }
@@ -1332,9 +1297,6 @@
             }
         };
 
-        // =========================================================
-        // 5. ממשק ניהול (Admin Panel) - העלאת תמונות וניהול
-        // =========================================================
         window.handleFileSelect = function(event) {
             const file = event.target.files[0];
             if (!file) return;
@@ -1428,7 +1390,6 @@
                 
                 showSystemToast("התמונה נשמרה ומוצגת כעת על מסך הטלוויזיה ובכל הניידים!");
             } catch (err) {
-                console.error("שגיאה בשמירת תמונה:", err);
                 showSystemToast("שגיאה בשמירת התמונה. נסו תמונה קטנה יותר.");
             } finally {
                 saveBtn.disabled = false;
@@ -1470,7 +1431,7 @@
                 </div>
             `).join('');
 
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         window.deletePhoto = async function(photoId) {
@@ -1484,7 +1445,6 @@
                 }
                 showSystemToast("התמונה הוסרה מהמסך.");
             } catch (err) {
-                console.error("שגיאה במחיקת תמונה:", err);
                 showSystemToast("שגיאה במחיקת התמונה.");
             }
         };
@@ -1528,7 +1488,6 @@
                 }
                 showSystemToast("נטענו 3 תמונות דוגמה!");
             } catch (err) {
-                console.error("שגיאה בטעינת תמונות דוגמה:", err);
                 showSystemToast("שגיאה בטעינת תמונות הדוגמה.");
             }
         };
@@ -1569,7 +1528,6 @@
                 renderPlayerPhotosGrid();
                 showSystemToast("טבלת הדירוג אופסה בהצלחה.");
             } catch (err) {
-                console.error("שגיאה באיפוס הטבלה:", err);
                 showSystemToast("שגיאה באיפוס הטבלה.");
             }
         }
@@ -1599,7 +1557,7 @@
                     </div>
                 </div>
             `).join('');
-            lucide.createIcons();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
         }
 
         window.adminAdjustScore = async function(playerId, delta) {
@@ -1619,7 +1577,6 @@
                 }
                 showSystemToast("הניקוד עודכן בהצלחה.");
             } catch (err) {
-                console.error("שגיאה בעדכון ניקוד:", err);
                 showSystemToast("שגיאה בעדכון הניקוד.");
             }
         };
@@ -1635,14 +1592,10 @@
                 }
                 showSystemToast("המשתתף הוסר מטבלת הדירוג.");
             } catch (err) {
-                console.error("שגיאה בהסרת משתתף:", err);
                 showSystemToast("שגיאה בהסרת המשתתף.");
             }
         };
 
-        // =========================================================
-        // 6. ניווט בין מסכים ופונקציות עזר
-        // =========================================================
         window.switchMode = function(mode) {
             const views = {
                 tv: document.getElementById('view-tv'),
@@ -1704,7 +1657,6 @@
                 .replace(/'/g, "&#039;");
         }
 
-        // הפעלת סנכרון בעליית הדף
         initCloudSync();
     </script>
 </body>
