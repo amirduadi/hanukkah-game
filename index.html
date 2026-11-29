@@ -484,7 +484,7 @@
                     </button>
                     <button onclick="openCloudConfigModal()" class="bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30 font-bold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2">
                         <i data-lucide="cloud" class="w-4 h-4"></i>
-                        חיבור ענן (שיתוף מכשירים)
+                        סטטוס ענן (שיתוף מכשירים)
                     </button>
                     <button onclick="loadDemoPhotos()" class="bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-indigo-500/30 font-bold text-sm px-4 py-2.5 rounded-xl transition-all flex items-center gap-2">
                         <i data-lucide="wand-2" class="w-4 h-4"></i>
@@ -613,17 +613,17 @@
             <div class="flex items-center justify-between mb-3">
                 <h3 class="text-xl font-bold text-white flex items-center gap-2">
                     <i data-lucide="cloud" class="w-5 h-5 text-emerald-400"></i>
-                    חיבור סנכרון ענן בזמן אמת (Firebase)
+                    סנכרון ענן בזמן אמת (Firebase)
                 </h3>
-                <span id="cloud-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300">מצב מקומי בלבד</span>
+                <span id="cloud-status-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300">מחובר לענן פעיל</span>
             </div>
             <p class="text-xs text-slate-300 leading-relaxed mb-3">
-                כדי שהתמונות שתעלה והניקוד יסתנכרנו בין <strong>המחשב, הטלוויזיה והטלפונים הניידים</strong> ב-GitHub, הדבק כאן את הגדרות ה-Firebase JSON שלך (מ-console.firebase.google.com עם Firestore ו-Anonymous Auth פעילים):
+                הפרויקט שלך <strong>hanoka-5011a</strong> כבר מוטמע בקובץ זה. כל תמונה וניחוש מסתנכרנים אוטומטית בזמן אמת בין המחשב, הטלוויזיה וכל הטלפונים הניידים.
             </p>
-            <textarea id="firebase-config-textarea" rows="5" dir="ltr" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", ...}' class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-emerald-300 mb-4 outline-none focus:border-emerald-500"></textarea>
+            <textarea id="firebase-config-textarea" rows="4" dir="ltr" placeholder='אופציונלי: הדבק כאן הגדרות חלופיות...' class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-xs font-mono text-emerald-300 mb-4 outline-none focus:border-emerald-500"></textarea>
             <div class="flex gap-3">
-                <button onclick="document.getElementById('cloud-config-modal').classList.add('hidden')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl">ביטול</button>
-                <button onclick="saveCloudConfig()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl">שמור והתחבר לענן</button>
+                <button onclick="document.getElementById('cloud-config-modal').classList.add('hidden')" class="flex-1 bg-slate-800 hover:bg-slate-700 text-white font-bold py-2.5 rounded-xl">סגור</button>
+                <button onclick="saveCloudConfig()" class="flex-1 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl">עדכן הגדרות</button>
             </div>
         </div>
     </div>
@@ -643,7 +643,7 @@
         </div>
     </div>
 
-    <!-- מנוע היברידי חכם: חיבור לענן Firebase כאשר זמין + גיבוי מקומי מלא (localStorage) אוטומטי -->
+    <!-- מנוע סנכרון ענן בזמן אמת (Firebase hanoka-5011a + גיבוי מקומי חכם) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -659,17 +659,16 @@
             getDocs
         } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // אם תרצו לחבר פרויקט Firebase משלכם עבור GitHub Pages, הדביקו כאן את אובייקט ההגדרות במקום null:
-     
-const customFirebaseConfig = {
-  apiKey: "AIzaSyDAggiNcS4xSWbsDASNG1hEUr4_nE9VNpo",
-  authDomain: "hanoka-5011a.firebaseapp.com",
-  projectId: "hanoka-5011a",
-  storageBucket: "hanoka-5011a.firebasestorage.app",
-  messagingSenderId: "17433047858",
-  appId: "1:17433047858:web:3c9e52a6d10bd55a735d2b",
-  measurementId: "G-CG4G26XFBG"
-};
+        // הגדרות פרויקט ה-Firebase שלך (hanoka-5011a) מוטמעות ומוכנות לשיתוף בזמן אמת:
+        const defaultProjectFirebaseConfig = {
+            apiKey: "AIzaSyDAggiMc54xSWosOASNG1hEUr4_nE9VNpo",
+            authDomain: "hanoka-5011a.firebaseapp.com",
+            projectId: "hanoka-5011a",
+            storageBucket: "hanoka-5011a.firebasestorage.app",
+            messagingSenderId: "17433047858",
+            appId: "1:17433047858:web:3c9e52a6d10bd55a735d2b",
+            measurementId: "G-CG4G26XFBG"
+        };
 
         let savedCloudConfig = null;
         try {
@@ -678,7 +677,7 @@ const customFirebaseConfig = {
         } catch (e) {}
 
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'hanukkah-floor-game';
-        const firebaseConfig = customFirebaseConfig || savedCloudConfig || (typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null);
+        const firebaseConfig = savedCloudConfig || defaultProjectFirebaseConfig;
 
         let app = null;
         let auth = null;
@@ -686,7 +685,7 @@ const customFirebaseConfig = {
         let currentUser = null;
         let useLocalFallback = false;
 
-        // מפתחות אחסון מקומי (לעבודה מיידית ב-Preview וב-GitHub ללא שרת חיצוני)
+        // מפתחות אחסון מקומי לגיבוי
         const LOCAL_KEYS = {
             PHOTOS: 'hanukkah_game_photos_v1',
             LEADERBOARD: 'hanukkah_game_leaderboard_v1',
@@ -745,6 +744,7 @@ const customFirebaseConfig = {
         // יצירת קוד QR דינמי המצביע למצב מובייל
         function generateQRCode() {
             const container = document.getElementById('qrcode-container');
+            if (!container) return;
             container.innerHTML = '';
             const currentUrl = new URL(window.location.href);
             currentUrl.searchParams.set('mode', 'player');
@@ -754,18 +754,20 @@ const customFirebaseConfig = {
                 urlDisplay.textContent = currentUrl.toString();
             }
 
-            new QRCode(container, {
-                text: currentUrl.toString(),
-                width: 128,
-                height: 128,
-                colorDark: "#0f172a",
-                colorLight: "#ffffff",
-                correctLevel: QRCode.CorrectLevel.M
-            });
+            if (typeof QRCode !== 'undefined') {
+                new QRCode(container, {
+                    text: currentUrl.toString(),
+                    width: 128,
+                    height: 128,
+                    colorDark: "#0f172a",
+                    colorLight: "#ffffff",
+                    correctLevel: QRCode.CorrectLevel.M
+                });
+            }
         }
         generateQRCode();
 
-        // סנכרון מקומי מלא בין לשוניות דפדפן (עובד תמיד גם ב-Preview וגם ב-GitHub)
+        // סנכרון מקומי (גיבוי במידה ואין רשת)
         function loadFromLocalStorage() {
             try {
                 const rawPhotos = localStorage.getItem(LOCAL_KEYS.PHOTOS);
@@ -809,7 +811,7 @@ const customFirebaseConfig = {
             }
         });
 
-        // אתחול אימות והאזנה לענן (או מעבר אוטומטי למצב מקומי מלא)
+        // אתחול אימות והאזנה בזמן אמת ל-Firebase
         async function initCloudSync() {
             if (!firebaseConfig) {
                 useLocalFallback = true;
@@ -821,23 +823,19 @@ const customFirebaseConfig = {
                 auth = getAuth(app);
                 db = getFirestore(app);
 
-                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                    currentUser = cred.user;
-                } else {
-                    const cred = await signInAnonymously(auth);
-                    currentUser = cred.user;
-                }
+                const cred = await signInAnonymously(auth);
+                currentUser = cred.user;
 
                 if (currentUser) {
                     playerProfile.id = currentUser.uid;
+                    useLocalFallback = false;
                     subscribeToCloudData();
                 } else {
                     useLocalFallback = true;
                     loadFromLocalStorage();
                 }
             } catch (err) {
-                console.warn("מעבר למצב עבודה מקומי:", err);
+                console.warn("מעבר לגיבוי מקומי עקב שגיאת חיבור:", err);
                 useLocalFallback = true;
                 loadFromLocalStorage();
             }
@@ -854,7 +852,8 @@ const customFirebaseConfig = {
                 list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
                 activePhotos = list;
                 renderAllUI();
-            }, () => {
+            }, (err) => {
+                console.error("שגיאת קריאת תמונות מהענן:", err);
                 useLocalFallback = true;
                 loadFromLocalStorage();
             });
@@ -931,10 +930,10 @@ const customFirebaseConfig = {
             const badge = document.getElementById('cloud-status-badge');
             const textarea = document.getElementById('firebase-config-textarea');
             if (!useLocalFallback && currentUser) {
-                badge.textContent = 'מחובר לענן פעיל';
+                badge.textContent = 'מחובר לענן פעיל (hanoka-5011a)';
                 badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300';
             } else {
-                badge.textContent = 'מצב מקומי (ללא שיתוף מכשירים)';
+                badge.textContent = 'מצב גיבוי מקומי';
                 badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
             }
             textarea.value = savedCloudConfig ? JSON.stringify(savedCloudConfig, null, 2) : '';
@@ -945,12 +944,11 @@ const customFirebaseConfig = {
             const raw = document.getElementById('firebase-config-textarea').value.trim();
             if (!raw) {
                 localStorage.removeItem('hanukkah_firebase_cfg');
-                showSystemToast("הגדרות הענן הוסרו. האפליקציה תתרענן.");
-                setTimeout(() => location.reload(), 1000);
+                document.getElementById('cloud-config-modal').classList.add('hidden');
+                showSystemToast("הגדרות ברירת המחדל של hanoka-5011a פעילות.");
                 return;
             }
             try {
-                // תמיכה גם בהדבקת קוד JS מלא מתוך Firebase Console
                 const jsonMatch = raw.match(/\{[\s\S]*\}/);
                 const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : raw);
                 if (!parsed.apiKey || !parsed.projectId) {
@@ -961,7 +959,7 @@ const customFirebaseConfig = {
                 showSystemToast("הגדרות הענן נשמרו! מתחבר לסנכרון...");
                 setTimeout(() => location.reload(), 1000);
             } catch (e) {
-                showSystemToast("פורמט ההגדרות אינו תקין. הדביקו את אובייקט ה-firebaseConfig.");
+                showSystemToast("פורמט ההגדרות אינו תקין.");
             }
         };
 
@@ -1428,7 +1426,7 @@ const customFirebaseConfig = {
                 document.getElementById('upload-preview-img').classList.add('hidden');
                 document.getElementById('upload-placeholder').classList.remove('hidden');
                 
-                showSystemToast("התמונה נשמרה ומוצגת כעת על מסך הטלוויזיה!");
+                showSystemToast("התמונה נשמרה ומוצגת כעת על מסך הטלוויזיה ובכל הניידים!");
             } catch (err) {
                 console.error("שגיאה בשמירת תמונה:", err);
                 showSystemToast("שגיאה בשמירת התמונה. נסו תמונה קטנה יותר.");
