@@ -897,6 +897,8 @@
 // ... existing code ... -->
         async function initCloudSync() {
             const dot = document.getElementById('cloud-dot');
+            const playerPill = document.getElementById('player-cloud-pill');
+            const syncNote = document.getElementById('player-sync-note');
             try {
                 app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
@@ -908,38 +910,45 @@
                 if (currentUser) {
                     playerProfile.id = currentUser.uid;
                     useLocalFallback = false;
+                    lastCloudError = '';
                     if (dot) {
-                        dot.classList.remove('bg-amber-400');
+                        dot.classList.remove('bg-amber-400', 'bg-rose-400');
                         dot.classList.add('bg-emerald-400');
                     }
-                    // טעינה מיידית של נתוני הענן כדי למנוע עיכוב בנייד
-                    try {
-                        const [photosSnap, lbSnap] = await Promise.all([
-                            getDocs(getPhotosCol()),
-                            getDocs(getLeaderboardCol())
-                        ]);
-                        const initialPhotos = [];
-                        photosSnap.forEach((docSnap) => initialPhotos.push({ id: docSnap.id, ...docSnap.data() }));
-                        initialPhotos.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-                        activePhotos = initialPhotos;
-
-                        const initialLb = [];
-                        lbSnap.forEach((docSnap) => initialLb.push({ id: docSnap.id, ...docSnap.data() }));
-                        initialLb.sort((a, b) => (b.score || 0) - (a.score || 0));
-                        leaderboardData = initialLb;
-                        renderAllUI();
-                    } catch (fetchErr) {
-                        console.warn("טעינה ראשונית חלקית:", fetchErr);
+                    if (playerPill) {
+                        playerPill.textContent = 'ענן פעיל';
+                        playerPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
                     }
+                    if (syncNote) {
+                        syncNote.classList.add('hidden');
+                        syncNote.textContent = '';
+                    }
+                    await fetchCloudPhotosOnce();
                     subscribeToCloudData();
                 } else {
                     useLocalFallback = true;
+                    if (playerPill) {
+                        playerPill.textContent = 'מצב מקומי';
+                        playerPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+                    }
                     loadFromLocalStorage();
                 }
             } catch (err) {
                 lastCloudError = err.message || String(err);
                 console.warn("מעבר לגיבוי מקומי עקב שגיאת חיבור:", err);
                 useLocalFallback = true;
+                if (dot) {
+                    dot.classList.remove('bg-amber-400', 'bg-emerald-400');
+                    dot.classList.add('bg-rose-400');
+                }
+                if (playerPill) {
+                    playerPill.textContent = 'מצב מקומי';
+                    playerPill.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+                }
+                if (syncNote) {
+                    syncNote.classList.remove('hidden');
+                    syncNote.textContent = 'שגיאת חיבור לענן ב-Web: ' + lastCloudError;
+                }
                 loadFromLocalStorage();
             }
         }
