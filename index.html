@@ -344,10 +344,11 @@
             const item = photos[activeIndex];
             counterEl.textContent = `${activeIndex + 1} / ${photos.length}`;
 
-            const safeTitle = (item.title || 'ללא כותרת').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const rawTitle = (item.title || '').replace(/דמות מסתורית/g, '').trim();
+            const safeTitle = rawTitle.replace(/</g, '&lt;').replace(/>/g, '&gt;');
             stageEl.innerHTML = `
-                <img src="${item.imageUrl}" alt="${safeTitle}" class="max-h-[400px] sm:max-h-[500px] w-auto max-w-full rounded-xl object-contain shadow-lg">
-                <div class="mt-3 text-lg font-black text-white">${safeTitle}</div>
+                <img src="${item.imageUrl}" alt="${safeTitle || 'תמונה'}" class="max-h-[400px] sm:max-h-[500px] w-auto max-w-full rounded-xl object-contain shadow-lg">
+                ${safeTitle ? `<div class="mt-3 text-lg font-black text-white">${safeTitle}</div>` : ''}
             `;
             updateHourglassDisplay();
         }
@@ -472,9 +473,11 @@
                 const card = document.createElement('div');
                 card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-2';
 
+                const cleanTitle = (item.title || '').replace(/דמות מסתורית/g, '').trim();
+
                 const img = document.createElement('img');
                 img.src = item.imageUrl;
-                img.alt = item.title || 'תמונה';
+                img.alt = cleanTitle || 'תמונה';
                 img.className = 'w-full h-36 object-cover rounded-lg cursor-pointer';
                 img.addEventListener('click', () => {
                     activeIndex = idx;
@@ -483,10 +486,12 @@
 
                 const titleEl = document.createElement('div');
                 titleEl.className = 'text-xs font-bold text-slate-200 truncate';
-                titleEl.textContent = item.title || 'ללא כותרת';
+                titleEl.textContent = cleanTitle;
 
                 card.appendChild(img);
-                card.appendChild(titleEl);
+                if (cleanTitle) {
+                    card.appendChild(titleEl);
+                }
 
                 if (isAdmin) {
                     const delBtn = document.createElement('button');
@@ -523,7 +528,7 @@
                 return;
             }
 
-            const title = titleInput.value.trim() || 'דמות מסתורית';
+            const title = titleInput.value.trim() || 'ללא כותרת';
             uploadBtn.disabled = true;
             uploadFeedback.textContent = 'מעלה תמונה לענן...';
 
