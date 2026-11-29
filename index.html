@@ -116,6 +116,7 @@
     </main>
 
     <script>
+        // בניית קישור לתצוגת נייד
         const playerUrl = (() => {
             try {
                 const u = new URL(window.location.href);
@@ -141,6 +142,7 @@
             }
         }
 
+        // החלפה בין מסך תצוגה מלא לתצוגת נייד
         window.switchTab = function (mode) {
             const tabTv = document.getElementById('tab-tv');
             const tabMobile = document.getElementById('tab-mobile');
@@ -291,6 +293,7 @@
             }
         };
 
+        // מעבר אוטומטי כל דקה (60,000 מ"לש)
         setInterval(() => {
             const bar = document.getElementById('progress-bar');
             if (photos.length <= 1) {
@@ -372,15 +375,20 @@
         });
 
         async function start() {
-            setStatus(false, 'מתחבר ל-Firebase Anonymous Auth...');
+            setStatus(false, 'מתחבר ל-Firestore...');
             try {
-                await signInAnonymously(auth);
-                setStatus(true, 'מסונכרן בזמן אמת מול פרויקט hanoka-5011a');
+                // ניסיון התחברות אנונימית שאינו עוצר קריאה/כתיבה ל-Firestore אם נכשל
+                try {
+                    await signInAnonymously(auth);
+                } catch (_) {
+                    // ממשיכים ישירות לבדיקת Firestore
+                }
 
                 const initialSnap = await getDocs(photosCol);
                 const initialList = [];
                 initialSnap.forEach((d) => initialList.push({ id: d.id, ...d.data() }));
                 applyPhotosList(initialList);
+                setStatus(true, 'מסונכרן בזמן אמת מול פרויקט hanoka-5011a');
 
                 if (typeof unsubscribePhotos === 'function') {
                     unsubscribePhotos();
@@ -390,11 +398,12 @@
                     const list = [];
                     snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
                     applyPhotosList(list);
+                    setStatus(true, 'מסונכרן בזמן אמת מול פרויקט hanoka-5011a');
                 }, (err) => {
-                    setStatus(false, 'שגיאת האזנה ל-Firestore: ' + (err.message || err));
+                    setStatus(false, 'שגיאת האזנה ל-Firestore: ' + (err.code || '') + ' ' + (err.message || err));
                 });
             } catch (err) {
-                setStatus(false, 'שגיאת התחברות ל-Firebase: ' + (err.message || err));
+                setStatus(false, 'שגיאת גישה ל-Firestore: ' + (err.code || '') + ' ' + (err.message || err));
             }
         }
 
