@@ -155,7 +155,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="text-base sm:text-lg font-black text-amber-300">ניחושים ודירוג משתתפים</h2>
-                    <p class="text-xs text-slate-400">שלחו את הניחוש שלכם לתמונה הפעילה וצברו נקודות</p>
+                    <p class="text-xs text-slate-400">ניחוש אחד לכל משתתף בכל תמונה — פגיעה בול מזכה ב-10 נקודות</p>
                 </div>
                 <span id="guesses-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
                     0 ניחושים לתמונה זו
@@ -250,6 +250,21 @@
         const ADMIN_CODE = '7575';
         const ADMIN_STORAGE_KEY = 'hanukkah_2026_is_admin';
         const PLAYER_NAME_KEY = 'hanukkah_2026_player_name';
+        const DEVICE_ID_KEY = 'hanukkah_2026_device_id';
+
+        function getDeviceId() {
+            try {
+                let id = localStorage.getItem(DEVICE_ID_KEY);
+                if (!id) {
+                    id = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+                    localStorage.setItem(DEVICE_ID_KEY, id);
+                }
+                return id;
+            } catch (_) {
+                return 'dev_session_' + Math.random().toString(36).slice(2);
+            }
+        }
+        const deviceId = getDeviceId();
 
         // אלמנטים ב-DOM
         const badgeEl = document.getElementById('cloud-badge');
@@ -332,17 +347,18 @@
         function normalizeText(str) {
             return String(str || '')
                 .replace(/דמות מסתורית/g, '')
+                .replace(/[\"'׳״.,!?()-]/g, ' ')
+                .replace(/\s+/g, ' ')
                 .trim()
-                .toLowerCase()
-                .replace(/["'׳״.,!?()-]/g, '')
-                .replace(/\s+/g, ' ');
+                .toLowerCase();
         }
 
+        // בדיקת התאמה מלאה של הניחוש לשם הדמות (רק פגיעה מדויקת מזכה בניקוד)
         function isGuessMatch(guessText, photoTitle) {
             const g = normalizeText(guessText);
             const t = normalizeText(photoTitle);
             if (!g || !t || t === 'ללא כותרת') return false;
-            return g === t || (g.length >= 2 && t.includes(g)) || (t.length >= 2 && g.includes(t));
+            return g === t;
         }
 
         // עדכון חיווי סטטוס הענן
@@ -428,7 +444,7 @@
             const safeTitle = escapeHtml(rawTitle);
             stageEl.innerHTML = `
                 <img src="${item.imageUrl}" alt="${safeTitle || 'תמונה'}" class="max-h-[400px] sm:max-h-[500px] w-auto max-w-full rounded-xl object-contain shadow-lg">
-                ${safeTitle ? `<div class="mt-3 text-lg font-black text-white">${safeTitle}</div>` : ''}
+                ${isAdmin && safeTitle ? `<div class="mt-3 text-lg font-black text-white">${safeTitle}</div>` : ''}
             `;
             updateHourglassDisplay();
             renderGuessesAndLeaderboard();
@@ -441,7 +457,8 @@
             const photoMap = new Map(photos.map((p) => [p.id, p]));
 
             const scoresMap = new Map();
-            const solvedByPhotoAndPlayer = new Set();
+            const attemptedPhotoByPlayer = new Set();
+            const attemptedPhotoByDevice = new Set();
             const sortedGuesses = [...guesses].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
 
             for (const g of sortedGuesses) {
@@ -452,16 +469,20 @@
                     scoresMap.set(key, { name, points: 0, hits: 0 });
                 }
                 const row = scoresMap.get(key);
+                const attemptKey = `${g.photoId}__${key}`;
+                const deviceAttemptKey = g.deviceId ? `${g.photoId}__${g.deviceId}` : '';
+                if (attemptedPhotoByPlayer.has(attemptKey) || (deviceAttemptKey && attemptedPhotoByDevice.has(deviceAttemptKey))) {
+                    continue;
+                }
+                attemptedPhotoByPlayer.add(attemptKey);
+                if (deviceAttemptKey) attemptedPhotoByDevice.add(deviceAttemptKey);
+
                 const photoObj = photoMap.get(g.photoId);
                 const matched = photoObj ? isGuessMatch(g.guessText, photoObj.title) : Boolean(g.isCorrect);
-                const solveKey = `${g.photoId}__${key}`;
 
-                if (matched && !solvedByPhotoAndPlayer.has(solveKey)) {
-                    solvedByPhotoAndPlayer.add(solveKey);
+                if (matched) {
                     row.points += 10;
                     row.hits += 1;
-                } else {
-                    row.points += 2;
                 }
             }
 
@@ -489,10 +510,43 @@
                     .join('');
             }
 
-            const currentGuesses = currentPhotoId
-                ? sortedGuesses.filter((g) => g.photoId === currentPhotoId).reverse()
-                : [];
+            // הצגת ניחוש יחיד לכל משתתף/מכשיר לתמונה הפעילה (מבלי לחשוף את תוכן הניחוש)
+            const seenForCurrentPhoto = new Set();
+            const currentGuesses = [];
+            if (currentPhotoId) {
+                for (const g of sortedGuesses) {
+                    if (g.photoId !== currentPhotoId) continue;
+                    const pKey = normalizeText(g.playerName);
+                    const dKey = g.deviceId ? `dev:${g.deviceId}` : '';
+                    if (seenForCurrentPhoto.has(pKey) || (dKey && seenForCurrentPhoto.has(dKey))) continue;
+                    seenForCurrentPhoto.add(pKey);
+                    if (dKey) seenForCurrentPhoto.add(dKey);
+                    currentGuesses.push(g);
+                }
+            }
+            currentGuesses.reverse();
             guessesBadgeEl.textContent = `${currentGuesses.length} ניחושים לתמונה זו`;
+
+            // נעילת טופס הניחוש אם המתמודד כבר ניחש לתמונה זו
+            const currentTypedName = normalizeText(playerNameInput.value);
+            const hasUserGuessedCurrent = Boolean(
+                currentPhotoId &&
+                guesses.some(
+                    (g) =>
+                        g.photoId === currentPhotoId &&
+                        ((g.deviceId && g.deviceId === deviceId) ||
+                            (currentTypedName && normalizeText(g.playerName) === currentTypedName))
+                )
+            );
+            playerGuessInput.disabled = hasUserGuessedCurrent;
+            submitGuessBtn.disabled = hasUserGuessedCurrent;
+            if (hasUserGuessedCurrent) {
+                playerGuessInput.placeholder = 'כבר שלחת ניחוש לתמונה זו (ניחוש אחד לתמונה)';
+                submitGuessBtn.textContent = 'הניחוש נשלח ✔';
+            } else {
+                playerGuessInput.placeholder = 'הניחוש שלך (מי בתמונה?)...';
+                submitGuessBtn.textContent = 'שלח ניחוש';
+            }
 
             if (!currentGuesses.length) {
                 currentGuessesListEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">טרם נשלחו ניחושים לתמונה זו.</p>';
@@ -503,8 +557,8 @@
                         return `
                             <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
                                 <span class="font-bold text-slate-200 truncate">${escapeHtml(g.playerName)}</span>
-                                <span class="${matched ? 'text-emerald-300 font-bold' : 'text-slate-400'} truncate">
-                                    ${matched ? 'ניחש נכון! ✔' : escapeHtml(g.guessText)}
+                                <span class="${matched ? 'text-emerald-300 font-bold' : 'text-slate-400'} shrink-0">
+                                    ${matched ? 'ניחש נכון! ✔' : 'נשלח ניחוש 🎲'}
                                 </span>
                             </div>
                         `;
@@ -530,6 +584,7 @@
                 adminToggleBtn.textContent = 'כניסת מנהל';
                 adminToggleBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white';
             }
+            renderStage();
             renderGallery();
         }
 
@@ -644,12 +699,12 @@
                     renderStage();
                 });
 
-                const titleEl = document.createElement('div');
-                titleEl.className = 'text-xs font-bold text-slate-200 truncate';
-                titleEl.textContent = cleanTitle;
-
                 card.appendChild(img);
-                if (cleanTitle) {
+
+                if (isAdmin && cleanTitle) {
+                    const titleEl = document.createElement('div');
+                    titleEl.className = 'text-xs font-bold text-slate-200 truncate';
+                    titleEl.textContent = cleanTitle;
                     card.appendChild(titleEl);
                 }
 
@@ -671,74 +726,6 @@
             if (activeIndex >= photos.length) activeIndex = 0;
             renderStage();
             renderGallery();
-        }
-
-        // שליחת ניחוש לענן
-        async function handleSubmitGuess() {
-            if (!isCloudReady || !guessesCol) {
-                guessFeedbackEl.textContent = 'הענן אינו מחובר כרגע.';
-                return;
-            }
-            if (!photos.length) {
-                guessFeedbackEl.textContent = 'אין כרגע תמונה פעילה לניחוש.';
-                return;
-            }
-            const playerName = playerNameInput.value.trim();
-            const guessText = playerGuessInput.value.trim();
-            if (!playerName) {
-                guessFeedbackEl.textContent = 'יש להזין את שמך.';
-                playerNameInput.focus();
-                return;
-            }
-            if (!guessText) {
-                guessFeedbackEl.textContent = 'יש להזין ניחוש.';
-                playerGuessInput.focus();
-                return;
-            }
-
-            try {
-                localStorage.setItem(PLAYER_NAME_KEY, playerName);
-            } catch (_) {}
-
-            const currentPhoto = photos[activeIndex];
-            const matched = isGuessMatch(guessText, currentPhoto.title);
-            submitGuessBtn.disabled = true;
-            guessFeedbackEl.textContent = 'שולח ניחוש...';
-
-            try {
-                await addDoc(guessesCol, {
-                    photoId: currentPhoto.id,
-                    playerName,
-                    guessText,
-                    isCorrect: matched,
-                    createdAt: Date.now()
-                });
-                playerGuessInput.value = '';
-                guessFeedbackEl.textContent = matched
-                    ? 'כל הכבוד! ניחוש מדויק (+10 נק׳)!'
-                    : 'הניחוש נשלח בהצלחה (+2 נק׳ השתתפות)!';
-            } catch (err) {
-                guessFeedbackEl.textContent = `שגיאה בשליחת ניחוש: ${err.code || ''} ${err.message || ''}`;
-            } finally {
-                submitGuessBtn.disabled = false;
-            }
-        }
-
-        // איפוס ניקוד וניחושים (מנהל בלבד)
-        async function handleClearAllGuesses() {
-            if (!isAdmin || !db || !guesses.length) return;
-            clearGuessesBtn.disabled = true;
-            try {
-                for (const item of guesses) {
-                    if (item.id) {
-                        await deleteDoc(doc(db, 'hanukkah_2026_guesses', item.id));
-                    }
-                }
-            } catch (err) {
-                setStatus(false, `שגיאה באיפוס ניקוד: ${err.code || err.message || ''}`);
-            } finally {
-                clearGuessesBtn.disabled = false;
-            }
         }
 
         // העלאת תמונה (מנהל בלבד)
@@ -775,6 +762,88 @@
                 uploadFeedback.textContent = `שגיאה בהעלאה: ${err.code || ''} ${err.message || ''}`;
             } finally {
                 uploadBtn.disabled = false;
+            }
+        }
+
+        // שליחת ניחוש לענן
+        async function handleSubmitGuess() {
+            if (!isCloudReady || !guessesCol) {
+                guessFeedbackEl.textContent = 'הענן אינו מחובר כרגע.';
+                return;
+            }
+            if (!photos.length) {
+                guessFeedbackEl.textContent = 'אין כרגע תמונה פעילה לניחוש.';
+                return;
+            }
+            const playerName = playerNameInput.value.trim();
+            const guessText = playerGuessInput.value.trim();
+            if (!playerName) {
+                guessFeedbackEl.textContent = 'יש להזין את שמך.';
+                playerNameInput.focus();
+                return;
+            }
+            if (!guessText) {
+                guessFeedbackEl.textContent = 'יש להזין ניחוש.';
+                playerGuessInput.focus();
+                return;
+            }
+
+            try {
+                localStorage.setItem(PLAYER_NAME_KEY, playerName);
+            } catch (_) {}
+
+            const currentPhoto = photos[activeIndex];
+            const alreadyGuessed = guesses.some(
+                (g) =>
+                    g.photoId === currentPhoto.id &&
+                    ((g.deviceId && g.deviceId === deviceId) ||
+                        normalizeText(g.playerName) === normalizeText(playerName))
+            );
+            if (alreadyGuessed) {
+                guessFeedbackEl.textContent = 'ניתן לשלוח ניחוש אחד בלבד לכל תמונה.';
+                renderGuessesAndLeaderboard();
+                return;
+            }
+
+            const matched = isGuessMatch(guessText, currentPhoto.title);
+            submitGuessBtn.disabled = true;
+            playerGuessInput.disabled = true;
+            guessFeedbackEl.textContent = 'שולח ניחוש...';
+
+            try {
+                await addDoc(guessesCol, {
+                    photoId: currentPhoto.id,
+                    deviceId,
+                    playerName,
+                    guessText,
+                    isCorrect: matched,
+                    createdAt: Date.now()
+                });
+                playerGuessInput.value = '';
+                guessFeedbackEl.textContent = matched
+                    ? 'כל הכבוד! ניחוש מדויק (+10 נק׳)!'
+                    : 'הניחוש האחד שלך לתמונה זו נקלט (0 נק׳).';
+            } catch (err) {
+                guessFeedbackEl.textContent = `שגיאה בשליחת ניחוש: ${err.code || ''} ${err.message || ''}`;
+            } finally {
+                renderGuessesAndLeaderboard();
+            }
+        }
+
+        // איפוס כל הניחושים והניקוד (מנהל בלבד)
+        async function handleClearAllGuesses() {
+            if (!isAdmin || !guessesCol || !guesses.length) return;
+            clearGuessesBtn.disabled = true;
+            try {
+                for (const item of guesses) {
+                    if (item.id) {
+                        await deleteDoc(doc(db, 'hanukkah_2026_guesses', item.id));
+                    }
+                }
+            } catch (err) {
+                setStatus(false, `שגיאה באיפוס ניקוד: ${err.code || err.message || ''}`);
+            } finally {
+                clearGuessesBtn.disabled = false;
             }
         }
 
@@ -818,18 +887,20 @@
                     guessesCol = collection(db, 'hanukkah_2026_guesses');
                 }
 
-                const initialSnap = await getDocs(photosCol);
+                const [initialSnap, initialGuessesSnap] = await Promise.all([
+                    getDocs(photosCol),
+                    getDocs(guessesCol)
+                ]);
                 const initialList = [];
                 initialSnap.forEach((d) => initialList.push({ id: d.id, ...d.data() }));
+                const initialGuessesList = [];
+                initialGuessesSnap.forEach((d) => initialGuessesList.push({ id: d.id, ...d.data() }));
+                guesses = initialGuessesList;
                 applyPhotosList(initialList);
                 setStatus(true, '');
 
-                if (typeof unsubscribePhotos === 'function') {
-                    unsubscribePhotos();
-                }
-                if (typeof unsubscribeGuesses === 'function') {
-                    unsubscribeGuesses();
-                }
+                if (typeof unsubscribePhotos === 'function') unsubscribePhotos();
+                if (typeof unsubscribeGuesses === 'function') unsubscribeGuesses();
 
                 unsubscribePhotos = onSnapshot(
                     photosCol,
@@ -852,7 +923,9 @@
                         guesses = list;
                         renderGuessesAndLeaderboard();
                     },
-                    () => {}
+                    (err) => {
+                        setStatus(false, `שגיאת האזנה לניחושים: ${err.code || ''} ${err.message || ''}`);
+                    }
                 );
             } catch (err) {
                 setStatus(false, `שגיאת התחברות ל-Firestore: ${err.code || ''} ${err.message || ''}`);
@@ -895,6 +968,7 @@
         clearAllBtn.addEventListener('click', handleClearAllPhotos);
         submitGuessBtn.addEventListener('click', handleSubmitGuess);
         clearGuessesBtn.addEventListener('click', handleClearAllGuesses);
+        playerNameInput.addEventListener('input', renderGuessesAndLeaderboard);
         playerGuessInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') handleSubmitGuess();
         });
