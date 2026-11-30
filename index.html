@@ -150,6 +150,51 @@
             </div>
         </section>
 
+        <!-- שליחת ניחושים ודירוג משתתפים (מתחת לתמונה הפעילה) -->
+        <section id="guesses-section" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base sm:text-lg font-black text-amber-300">ניחושים ודירוג משתתפים</h2>
+                    <p class="text-xs text-slate-400">שלחו את הניחוש שלכם לתמונה הפעילה וצברו נקודות</p>
+                </div>
+                <span id="guesses-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">
+                    0 ניחושים לתמונה זו
+                </span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input type="text" id="player-name-input" placeholder="השם שלך..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                <input type="text" id="player-guess-input" placeholder="הניחוש שלך (מי בתמונה?)..." class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-amber-500">
+                <button type="button" id="btn-submit-guess" class="w-full py-2.5 rounded-xl font-black text-sm bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white transition">
+                    שלח ניחוש
+                </button>
+            </div>
+            <p id="guess-feedback" class="text-xs text-slate-400 min-h-[1rem]"></p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-800">
+                <!-- טבלת דירוג המשתתפים -->
+                <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 class="text-xs font-black text-amber-300">טבלת דירוג המשתתפים</h3>
+                        <button type="button" id="btn-clear-guesses" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">
+                            אפס ניקוד
+                        </button>
+                    </div>
+                    <div id="leaderboard-list" class="space-y-1.5 max-h-56 overflow-y-auto">
+                        <p class="text-xs text-slate-500 text-center py-3">עדיין אין ניקוד. היו הראשונים לנחש!</p>
+                    </div>
+                </div>
+
+                <!-- ניחושים שנשלחו לתמונה הפעילה -->
+                <div class="bg-slate-950/75 border border-slate-800 rounded-xl p-3.5 space-y-2.5">
+                    <h3 class="text-xs font-black text-slate-200">ניחושים לתמונה הנוכחית</h3>
+                    <div id="current-guesses-list" class="space-y-1.5 max-h-56 overflow-y-auto">
+                        <p class="text-xs text-slate-500 text-center py-3">טרם נשלחו ניחושים לתמונה זו.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- כל התמונות המסונכרנות -->
         <section id="gallery-section" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between gap-2">
@@ -191,7 +236,7 @@
             onSnapshot
         } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
-        // הגדרות פרויקט Firebase
+        // הגדרות פרויקט Firebase המקוריות
         const firebaseConfig = {
             apiKey: 'AIzaSyD-example-replace-or-keep',
             authDomain: 'hanoka-5011a.firebaseapp.com',
@@ -204,6 +249,7 @@
         // קוד מנהל קבוע (אינו מוצג במסך)
         const ADMIN_CODE = '7575';
         const ADMIN_STORAGE_KEY = 'hanukkah_2026_is_admin';
+        const PLAYER_NAME_KEY = 'hanukkah_2026_player_name';
 
         // אלמנטים ב-DOM
         const badgeEl = document.getElementById('cloud-badge');
@@ -245,6 +291,15 @@
         const galleryHeadingEl = document.getElementById('gallery-heading');
         const photosGridEl = document.getElementById('photos-grid');
 
+        const playerNameInput = document.getElementById('player-name-input');
+        const playerGuessInput = document.getElementById('player-guess-input');
+        const submitGuessBtn = document.getElementById('btn-submit-guess');
+        const guessFeedbackEl = document.getElementById('guess-feedback');
+        const guessesBadgeEl = document.getElementById('guesses-badge');
+        const leaderboardListEl = document.getElementById('leaderboard-list');
+        const currentGuessesListEl = document.getElementById('current-guesses-list');
+        const clearGuessesBtn = document.getElementById('btn-clear-guesses');
+
         const qrImgEl = document.getElementById('qr-image');
         const shareUrlInput = document.getElementById('share-url-input');
         const copyUrlBtn = document.getElementById('btn-copy-url');
@@ -253,15 +308,42 @@
         const SLIDE_DURATION_SECONDS = 5 * 60; // 5 דקות לכל תמונה
         let db = null;
         let photosCol = null;
+        let guessesCol = null;
         let unsubscribePhotos = null;
+        let unsubscribeGuesses = null;
         let isCloudReady = false;
         let isAdmin = sessionStorage.getItem(ADMIN_STORAGE_KEY) === 'true';
         let photos = [];
+        let guesses = [];
         let activeIndex = 0;
         let compressedDataUrl = '';
         let remainingSeconds = SLIDE_DURATION_SECONDS;
         let isTimerPaused = false;
         let timerIntervalId = null;
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function normalizeText(str) {
+            return String(str || '')
+                .replace(/דמות מסתורית/g, '')
+                .trim()
+                .toLowerCase()
+                .replace(/["'׳״.,!?()-]/g, '')
+                .replace(/\s+/g, ' ');
+        }
+
+        function isGuessMatch(guessText, photoTitle) {
+            const g = normalizeText(guessText);
+            const t = normalizeText(photoTitle);
+            if (!g || !t || t === 'ללא כותרת') return false;
+            return g === t || (g.length >= 2 && t.includes(g)) || (t.length >= 2 && g.includes(t));
+        }
 
         // עדכון חיווי סטטוס הענן
         function setStatus(isOk, detailText) {
@@ -291,19 +373,16 @@
             const secs = safeSec % 60;
             countdownEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
-            const progress = 1 - (safeSec / SLIDE_DURATION_SECONDS); // 0 בהתחלה -> 1 בסיום 5 דקות
+            const progress = 1 - (safeSec / SLIDE_DURATION_SECONDS);
 
-            // גובה החול העליון קטן עם הזמן
             const topApexY = 9 + progress * 7.5;
             const topHalfWidth = 5 * (1 - progress * 0.85);
             sandTopEl.setAttribute('points', `${18 - topHalfWidth},9 ${18 + topHalfWidth},9 18,${topApexY.toFixed(1)}`);
 
-            // גובה החול התחתון עולה עם הזמן
             const bottomTopY = 29.5 - progress * 7.5;
             const bottomHalfWidth = 2 + progress * 3.5;
             sandBottomEl.setAttribute('points', `18,${bottomTopY.toFixed(1)} ${18 - bottomHalfWidth},29.5 ${18 + bottomHalfWidth},29.5`);
 
-            // זרם החול פעיל רק כשהטיימר רץ ויש עוד חול למעלה
             const hasSandLeft = photos.length > 0 && !isTimerPaused && safeSec > 0;
             sandStreamEl.setAttribute('opacity', hasSandLeft ? '0.95' : '0');
         }
@@ -336,6 +415,7 @@
                 counterEl.textContent = '0 / 0';
                 stageEl.innerHTML = '<p class="text-sm text-slate-400">אין עדיין תמונות בענן.</p>';
                 updateHourglassDisplay();
+                renderGuessesAndLeaderboard();
                 return;
             }
             if (activeIndex < 0) activeIndex = photos.length - 1;
@@ -345,12 +425,92 @@
             counterEl.textContent = `${activeIndex + 1} / ${photos.length}`;
 
             const rawTitle = (item.title || '').replace(/דמות מסתורית/g, '').trim();
-            const safeTitle = rawTitle.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            const safeTitle = escapeHtml(rawTitle);
             stageEl.innerHTML = `
                 <img src="${item.imageUrl}" alt="${safeTitle || 'תמונה'}" class="max-h-[400px] sm:max-h-[500px] w-auto max-w-full rounded-xl object-contain shadow-lg">
                 ${safeTitle ? `<div class="mt-3 text-lg font-black text-white">${safeTitle}</div>` : ''}
             `;
             updateHourglassDisplay();
+            renderGuessesAndLeaderboard();
+        }
+
+        // רינדור טבלת דירוג המשתתפים והניחושים לתמונה הפעילה
+        function renderGuessesAndLeaderboard() {
+            const currentPhoto = photos[activeIndex] || null;
+            const currentPhotoId = currentPhoto ? currentPhoto.id : null;
+            const photoMap = new Map(photos.map((p) => [p.id, p]));
+
+            const scoresMap = new Map();
+            const solvedByPhotoAndPlayer = new Set();
+            const sortedGuesses = [...guesses].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+
+            for (const g of sortedGuesses) {
+                const name = String(g.playerName || '').trim();
+                if (!name) continue;
+                const key = normalizeText(name);
+                if (!scoresMap.has(key)) {
+                    scoresMap.set(key, { name, points: 0, hits: 0 });
+                }
+                const row = scoresMap.get(key);
+                const photoObj = photoMap.get(g.photoId);
+                const matched = photoObj ? isGuessMatch(g.guessText, photoObj.title) : Boolean(g.isCorrect);
+                const solveKey = `${g.photoId}__${key}`;
+
+                if (matched && !solvedByPhotoAndPlayer.has(solveKey)) {
+                    solvedByPhotoAndPlayer.add(solveKey);
+                    row.points += 10;
+                    row.hits += 1;
+                } else {
+                    row.points += 2;
+                }
+            }
+
+            const ranked = Array.from(scoresMap.values()).sort(
+                (a, b) => b.points - a.points || b.hits - a.hits || a.name.localeCompare(b.name, 'he')
+            );
+
+            if (!ranked.length) {
+                leaderboardListEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">עדיין אין ניקוד. היו הראשונים לנחש!</p>';
+            } else {
+                leaderboardListEl.innerHTML = ranked
+                    .map((player, idx) => {
+                        const rankBadge = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
+                        return `
+                            <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border ${idx === 0 ? 'border-amber-500/40' : 'border-slate-800'} text-xs">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="font-bold shrink-0">${rankBadge}</span>
+                                    <span class="font-bold text-slate-100 truncate">${escapeHtml(player.name)}</span>
+                                    <span class="text-[11px] text-slate-400 shrink-0">(${player.hits} פגיעות)</span>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full font-black bg-amber-500/20 text-amber-300 shrink-0">${player.points} נק׳</span>
+                            </div>
+                        `;
+                    })
+                    .join('');
+            }
+
+            const currentGuesses = currentPhotoId
+                ? sortedGuesses.filter((g) => g.photoId === currentPhotoId).reverse()
+                : [];
+            guessesBadgeEl.textContent = `${currentGuesses.length} ניחושים לתמונה זו`;
+
+            if (!currentGuesses.length) {
+                currentGuessesListEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">טרם נשלחו ניחושים לתמונה זו.</p>';
+            } else {
+                currentGuessesListEl.innerHTML = currentGuesses
+                    .map((g) => {
+                        const matched = currentPhoto ? isGuessMatch(g.guessText, currentPhoto.title) : Boolean(g.isCorrect);
+                        return `
+                            <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+                                <span class="font-bold text-slate-200 truncate">${escapeHtml(g.playerName)}</span>
+                                <span class="${matched ? 'text-emerald-300 font-bold' : 'text-slate-400'} truncate">
+                                    ${matched ? 'ניחש נכון! ✔' : escapeHtml(g.guessText)}
+                                </span>
+                            </div>
+                        `;
+                    })
+                    .join('');
+            }
         }
 
         // עדכון ממשק הרשאות מנהל
@@ -359,12 +519,14 @@
                 adminUploadCard.classList.remove('hidden');
                 viewerInfoCard.classList.add('hidden');
                 clearAllBtn.classList.remove('hidden');
+                clearGuessesBtn.classList.remove('hidden');
                 adminToggleBtn.textContent = 'מצב מנהל פעיל';
                 adminToggleBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white';
             } else {
                 adminUploadCard.classList.add('hidden');
                 viewerInfoCard.classList.remove('hidden');
                 clearAllBtn.classList.add('hidden');
+                clearGuessesBtn.classList.add('hidden');
                 adminToggleBtn.textContent = 'כניסת מנהל';
                 adminToggleBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white';
             }
@@ -413,9 +575,7 @@
                     url.searchParams.delete('view');
                 }
                 window.history.replaceState({}, '', url.toString());
-            } catch (_) {
-                // בסביבות sandbox מסוימות replaceState עלול להיות חסום - ממשיכים לעדכן את הממשק
-            }
+            } catch (_) {}
 
             if (mode === 'mobile') {
                 mobileShareCard.classList.add('hidden');
@@ -513,6 +673,74 @@
             renderGallery();
         }
 
+        // שליחת ניחוש לענן
+        async function handleSubmitGuess() {
+            if (!isCloudReady || !guessesCol) {
+                guessFeedbackEl.textContent = 'הענן אינו מחובר כרגע.';
+                return;
+            }
+            if (!photos.length) {
+                guessFeedbackEl.textContent = 'אין כרגע תמונה פעילה לניחוש.';
+                return;
+            }
+            const playerName = playerNameInput.value.trim();
+            const guessText = playerGuessInput.value.trim();
+            if (!playerName) {
+                guessFeedbackEl.textContent = 'יש להזין את שמך.';
+                playerNameInput.focus();
+                return;
+            }
+            if (!guessText) {
+                guessFeedbackEl.textContent = 'יש להזין ניחוש.';
+                playerGuessInput.focus();
+                return;
+            }
+
+            try {
+                localStorage.setItem(PLAYER_NAME_KEY, playerName);
+            } catch (_) {}
+
+            const currentPhoto = photos[activeIndex];
+            const matched = isGuessMatch(guessText, currentPhoto.title);
+            submitGuessBtn.disabled = true;
+            guessFeedbackEl.textContent = 'שולח ניחוש...';
+
+            try {
+                await addDoc(guessesCol, {
+                    photoId: currentPhoto.id,
+                    playerName,
+                    guessText,
+                    isCorrect: matched,
+                    createdAt: Date.now()
+                });
+                playerGuessInput.value = '';
+                guessFeedbackEl.textContent = matched
+                    ? 'כל הכבוד! ניחוש מדויק (+10 נק׳)!'
+                    : 'הניחוש נשלח בהצלחה (+2 נק׳ השתתפות)!';
+            } catch (err) {
+                guessFeedbackEl.textContent = `שגיאה בשליחת ניחוש: ${err.code || ''} ${err.message || ''}`;
+            } finally {
+                submitGuessBtn.disabled = false;
+            }
+        }
+
+        // איפוס ניקוד וניחושים (מנהל בלבד)
+        async function handleClearAllGuesses() {
+            if (!isAdmin || !db || !guesses.length) return;
+            clearGuessesBtn.disabled = true;
+            try {
+                for (const item of guesses) {
+                    if (item.id) {
+                        await deleteDoc(doc(db, 'hanukkah_2026_guesses', item.id));
+                    }
+                }
+            } catch (err) {
+                setStatus(false, `שגיאה באיפוס ניקוד: ${err.code || err.message || ''}`);
+            } finally {
+                clearGuessesBtn.disabled = false;
+            }
+        }
+
         // העלאת תמונה (מנהל בלבד)
         async function handleUploadPhoto() {
             if (!isAdmin) {
@@ -587,6 +815,7 @@
                     const app = initializeApp(firebaseConfig);
                     db = getFirestore(app);
                     photosCol = collection(db, 'hanukkah_2026_photos');
+                    guessesCol = collection(db, 'hanukkah_2026_guesses');
                 }
 
                 const initialSnap = await getDocs(photosCol);
@@ -597,6 +826,9 @@
 
                 if (typeof unsubscribePhotos === 'function') {
                     unsubscribePhotos();
+                }
+                if (typeof unsubscribeGuesses === 'function') {
+                    unsubscribeGuesses();
                 }
 
                 unsubscribePhotos = onSnapshot(
@@ -610,6 +842,17 @@
                     (err) => {
                         setStatus(false, `שגיאת האזנה ל-Firestore: ${err.code || ''} ${err.message || ''}`);
                     }
+                );
+
+                unsubscribeGuesses = onSnapshot(
+                    guessesCol,
+                    (snap) => {
+                        const list = [];
+                        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
+                        guesses = list;
+                        renderGuessesAndLeaderboard();
+                    },
+                    () => {}
                 );
             } catch (err) {
                 setStatus(false, `שגיאת התחברות ל-Firestore: ${err.code || ''} ${err.message || ''}`);
@@ -650,6 +893,11 @@
 
         uploadBtn.addEventListener('click', handleUploadPhoto);
         clearAllBtn.addEventListener('click', handleClearAllPhotos);
+        submitGuessBtn.addEventListener('click', handleSubmitGuess);
+        clearGuessesBtn.addEventListener('click', handleClearAllGuesses);
+        playerGuessInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') handleSubmitGuess();
+        });
 
         toggleTimerBtn.addEventListener('click', () => {
             isTimerPaused = !isTimerPaused;
@@ -682,6 +930,8 @@
 
         // אתחול ראשוני
         try {
+            const savedPlayerName = localStorage.getItem(PLAYER_NAME_KEY);
+            if (savedPlayerName) playerNameInput.value = savedPlayerName;
             const urlParams = new URLSearchParams(window.location.search);
             applyViewMode(urlParams.get('view') === 'mobile' ? 'mobile' : 'tv');
             syncAdminUI();
