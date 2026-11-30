@@ -3,693 +3,905 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>חנוכה 2026 — הכר את חברי קומתך . מי הדמות בתמונה ?</title>
+    <title>חנוכה 2026</title>
+    <!-- טעינת Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+    <!-- גופן Inter / Heebo לתצוגה ברורה -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;600;700;800&family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;700;900&display=swap');
-        body { font-family: 'Rubik', sans-serif; }
-        @keyframes hourglassFlip {
-            0%, 92% { transform: rotate(0deg); }
-            96%, 100% { transform: rotate(180deg); }
+        body {
+            font-family: 'Heebo', 'Inter', sans-serif;
         }
-        .hourglass-flip {
-            transform-origin: center;
-            animation: hourglassFlip 5s ease-in-out infinite;
+        @keyframes hourglassPulse {
+            0%, 100% { transform: scale(1) rotate(0deg); }
+            50% { transform: scale(1.06) rotate(4deg); }
+        }
+        .hourglass-running {
+            animation: hourglassPulse 2.4s ease-in-out infinite;
         }
     </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col p-3 sm:p-6 gap-5">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
 
-    <!-- כותרת וחיווי חיבור לענן -->
-    <header class="max-w-6xl w-full mx-auto flex flex-wrap items-center justify-between gap-4 bg-slate-900/90 border border-slate-800 rounded-2xl p-4">
-        <div>
-            <h1 class="text-xl sm:text-2xl font-black text-white leading-tight">חנוכה 2026</h1>
-            <p class="text-sm sm:text-base font-bold text-amber-300 mt-0.5">הכר את חברי קומתך . מי הדמות בתמונה ?</p>
-            <p id="status-detail" class="hidden text-xs text-slate-400 mt-1"></p>
-        </div>
-        <div class="flex flex-wrap items-center gap-2">
-            <span id="cloud-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
-                מתחבר לענן...
-            </span>
-            <button type="button" id="btn-retry-cloud" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700">
-                בדוק ענן שוב
-            </button>
-            <button type="button" id="btn-mode-tv" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white">
-                מסך תצוגה
-            </button>
-            <button type="button" id="btn-mode-mobile" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
-                תצוגת נייד
-            </button>
-            <button type="button" id="btn-admin-toggle" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white">
-                כניסת מנהל
-            </button>
+    <!-- כותרת ראשית נקייה -->
+    <header class="w-full max-w-6xl mx-auto px-4 pt-5 pb-3">
+        <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="text-center sm:text-right">
+                <h1 class="text-2xl sm:text-4xl font-extrabold text-amber-400 tracking-tight">
+                    חנוכה 2026
+                </h1>
+                <p class="text-base sm:text-lg text-slate-200 font-medium mt-1">
+                    הכר את חברי קומתך . מי הדמות בתמונה ?
+                </p>
+            </div>
+
+            <!-- כפתור כניסת/יציאת מנהל -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-admin-open" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800/90 hover:bg-slate-700 text-amber-300 border border-amber-500/30 transition">
+                    כניסת מנהל
+                </button>
+                <button id="btn-admin-logout" type="button" class="hidden px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600/90 hover:bg-rose-500 text-white transition">
+                    יציאה ממנהל
+                </button>
+            </div>
         </div>
     </header>
 
+    <!-- גוף האפליקציה הראשי: התמונה הפעילה במרכז ובגדול -->
+    <main class="w-full max-w-6xl mx-auto px-4 pb-10 flex-1 flex flex-col gap-6">
+
+        <!-- במה מרכזית: התמונה הפעילה בגדול + שעון חול -->
+        <section class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col gap-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-lg sm:text-xl font-bold text-slate-100">תמונה פעילה</h2>
+                    <span id="slide-counter" class="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                        0 / 0
+                    </span>
+                </div>
+
+                <!-- שעון חול וספירה לאחור (5 דקות) -->
+                <div class="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3.5 py-1.5">
+                    <svg id="hourglass-svg" class="w-5 h-5 text-amber-400 hourglass-running" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 22h14"></path>
+                        <path d="M5 2h14"></path>
+                        <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"></path>
+                        <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"></path>
+                    </svg>
+                    <span id="timer-display" class="font-mono text-base font-bold text-amber-300">05:00</span>
+                    <button id="btn-timer-toggle" type="button" class="mr-1 px-2.5 py-0.5 rounded-lg text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 transition">
+                        השהה
+                    </button>
+                </div>
+            </div>
+
+            <!-- מסגרת מרכזית גדולה לתמונה הפעילה -->
+            <div class="w-full min-h-[340px] sm:min-h-[480px] bg-slate-950/85 border border-slate-800 rounded-2xl flex flex-col items-center justify-center p-3 sm:p-6 overflow-hidden">
+                <div id="empty-stage" class="text-center text-slate-400 py-16">
+                    <p class="text-base sm:text-lg font-medium">אין עדיין תמונות במשחק.</p>
+                    <p class="text-xs sm:text-sm text-slate-500 mt-1">מנהל המשחק יכול להתחבר ולהעלות תמונות.</p>
+                </div>
+
+                <img id="active-photo" src="" alt="הדמות בתמונה" class="hidden max-h-[68vh] w-auto max-w-full object-contain rounded-xl shadow-lg" />
+
+                <p id="active-caption" class="hidden mt-4 text-xl sm:text-2xl font-extrabold text-amber-300 text-center"></p>
+            </div>
+
+            <!-- כפתורי ניווט הקודמת / הבאה -->
+            <div id="nav-controls" class="hidden flex items-center justify-between gap-3">
+                <button id="btn-prev" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    הקודמת
+                </button>
+                <button id="btn-next" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                    הבאה
+                </button>
+            </div>
+
+            <!-- תיבת שליחת ניחוש למשתתפים -->
+            <div id="guess-box" class="hidden pt-4 border-t border-slate-800">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <input id="player-name-input" type="text" placeholder="השם שלך..." class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-amber-400" />
+                    <input id="player-guess-input" type="text" placeholder="מי הדמות בתמונה?" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-amber-400" />
+                    <button id="btn-submit-guess" type="button" class="w-full py-2.5 px-5 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-md">
+                        שלח ניחוש
+                    </button>
+                </div>
+                <div class="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+                    <span id="guess-feedback">הזן את שמך ונחש מי מופיע בתמונה הפעילה.</span>
+                    <span id="round-guesses-count" class="font-semibold text-amber-300">0 ניחושים לתמונה זו</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- טבלת דירוג המשתתפים ברוחב מלא (בתחילת המסך מתחת לבמה) -->
+        <section class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-xl">
+            <div class="flex items-center justify-between gap-3 mb-4">
+                <div class="flex items-center gap-2">
+                    <h2 class="text-lg sm:text-xl font-bold text-amber-300">דירוג המשתתפים</h2>
+                    <span id="players-count-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-slate-800 text-slate-300 border border-slate-700">
+                        0 משתתפים
+                    </span>
+                </div>
+                <span class="text-xs text-slate-400">10 נק׳ לכל ניחוש נכון</span>
+            </div>
+
+            <div class="overflow-x-auto rounded-xl border border-slate-800">
+                <table class="w-full text-right text-sm">
+                    <thead class="bg-slate-950/90 text-slate-300 border-b border-slate-800">
+                        <tr>
+                            <th class="py-3 px-4 font-bold w-16">#</th>
+                            <th class="py-3 px-4 font-bold">שם המשתתף</th>
+                            <th class="py-3 px-4 font-bold text-center">פגיעות</th>
+                            <th class="py-3 px-4 font-bold text-left">ניקוד</th>
+                        </tr>
+                    </thead>
+                    <tbody id="leaderboard-body" class="divide-y divide-slate-800/80 bg-slate-950/40">
+                        <tr>
+                            <td colspan="4" class="py-6 px-4 text-center text-slate-500 text-sm">
+                                טרם נשלחו ניחושים. היו הראשונים לנחש!
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- פאנל ניהול (מוצג אך ורק לאחר הזנת קוד מנהל) -->
+        <section id="admin-section" class="hidden w-full bg-slate-900/90 border border-amber-500/30 rounded-2xl p-5 shadow-xl">
+            <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                <h2 class="text-lg font-bold text-amber-300">ניהול תמונות וניקוד</h2>
+                <div class="flex flex-wrap items-center gap-2">
+                    <button id="btn-toggle-reveal" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 transition">
+                        חשוף תשובה לכולם
+                    </button>
+                    <button id="btn-clear-guesses" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                        איפוס דירוג
+                    </button>
+                    <button id="btn-clear-photos" type="button" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/30 text-rose-300 border border-rose-500/30 transition">
+                        מחיקת כל התמונות
+                    </button>
+                </div>
+            </div>
+
+            <!-- טופס העלאת תמונה חדשה -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                <label for="photo-input" class="cursor-pointer px-4 py-2.5 rounded-xl bg-slate-950 border border-dashed border-slate-700 hover:border-amber-400 text-slate-300 text-sm flex items-center justify-center text-center transition">
+                    <span id="file-label" class="truncate">בחר תמונה מהמכשיר</span>
+                    <input id="photo-input" type="file" accept="image/*" class="hidden" />
+                </label>
+                <input id="photo-title" type="text" placeholder="שם הדמות בתמונה (לתשובה וניקוד)..." class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 placeholder-slate-500 text-sm focus:outline-none focus:border-amber-400" />
+                <button id="btn-upload" type="button" class="w-full py-2.5 px-5 rounded-xl font-bold text-sm bg-amber-500 hover:bg-amber-400 text-slate-950 transition shadow-md">
+                    העלה תמונה
+                </button>
+            </div>
+
+            <!-- גלריית תמונות לניהול -->
+            <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                <span>תמונות במשחק (<span id="gallery-count">0</span>)</span>
+                <span>לחץ על תמונה להצגה מיידית</span>
+            </div>
+            <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
+        </section>
+
+        <!-- כרטיס שיתוף לנייד בתחתית -->
+        <section class="w-full bg-slate-900/90 border border-slate-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex-1 w-full">
+                <h2 class="text-base sm:text-lg font-bold text-slate-100">פתיחה בנייד</h2>
+                <p class="text-xs text-slate-400 mt-0.5 mb-3">סרוק עם מצלמת הטלפון או שתף את הקישור כדי לנחש מהנייד:</p>
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                    <input id="share-url" type="text" readonly class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-slate-300 text-xs font-mono" />
+                    <button id="btn-copy-url" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-slate-700 transition shrink-0">
+                        העתק קישור
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white p-2 rounded-xl shrink-0">
+                <img id="qr-image" src="" alt="קוד סריקה לנייד" class="w-24 h-24 sm:w-28 sm:h-28 block" />
+            </div>
+        </section>
+
+    </main>
+
     <!-- חלון הזנת קוד מנהל -->
-    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-6 max-w-sm w-full space-y-4 shadow-2xl">
-            <h2 class="text-lg font-black text-white">כניסת מנהל</h2>
-            <p class="text-xs text-slate-400">הזן קוד מנהל כדי לפתוח אפשרויות העלאה וניהול תמונות.</p>
-            <input type="password" id="admin-code-input" inputmode="numeric" maxlength="10" placeholder="קוד מנהל" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-amber-500">
-            <p id="admin-code-error" class="hidden text-xs font-bold text-rose-400">קוד שגוי, נסה שוב.</p>
-            <div class="flex items-center justify-end gap-2 pt-1">
-                <button type="button" id="btn-admin-cancel" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200">
+    <div id="admin-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-amber-300 mb-2">כניסת מנהל</h3>
+            <p class="text-sm text-slate-300 mb-4">הזן קוד גישה לניהול התמונות:</p>
+            <input id="admin-code-input" type="password" inputmode="numeric" placeholder="הזן קוד" class="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-100 text-center text-lg tracking-widest focus:outline-none focus:border-amber-400 mb-2" />
+            <p id="admin-error" class="hidden text-xs text-rose-400 mb-3">קוד שגוי, נסה שוב.</p>
+            <div class="flex items-center justify-end gap-2 mt-4">
+                <button id="btn-admin-cancel" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
                     ביטול
                 </button>
-                <button type="button" id="btn-admin-confirm" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white">
+                <button id="btn-admin-confirm" type="button" class="px-4 py-2 rounded-xl text-sm font-bold bg-amber-500 hover:bg-amber-400 text-slate-950 transition">
                     אישור
                 </button>
             </div>
         </div>
     </div>
 
-    <!-- גוף האפליקציה הראשי -->
-    <main class="max-w-6xl w-full mx-auto flex flex-col gap-5">
-
-        <!-- כרטיס העלאת תמונה - מוצג רק למנהל -->
-        <section id="admin-upload-card" class="hidden bg-slate-900 border border-amber-500/40 rounded-2xl p-5 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <h2 class="text-base font-black text-amber-300">1. העלאת תמונה לענן (מנהל)</h2>
-                <button type="button" id="btn-admin-logout" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-slate-300">
-                    יציאה ממנהל
-                </button>
-            </div>
-
-            <label for="photo-file-input" class="block cursor-pointer border-2 border-dashed border-slate-700 hover:border-indigo-500 rounded-2xl p-5 text-center transition">
-                <div class="text-sm font-bold text-slate-200">בחר תמונה מהמכשיר</div>
-                <div class="text-xs text-slate-400 mt-1">מכווץ אוטומטית לשיתוף מהיר ב-Firestore</div>
-                <input type="file" id="photo-file-input" accept="image/*" class="hidden">
-            </label>
-
-            <div id="selected-file-preview" class="hidden bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 flex items-center gap-3">
-                <img id="preview-thumb" src="" alt="תצוגה מקדימה" class="w-12 h-12 rounded-lg object-cover bg-slate-800">
-                <div class="min-w-0 flex-1">
-                    <div id="preview-filename" class="text-xs font-bold text-slate-200 truncate"></div>
-                    <div id="preview-size" class="text-[11px] text-slate-400"></div>
-                </div>
-            </div>
-
-            <div>
-                <label for="photo-title-input" class="block text-xs font-bold text-slate-300 mb-1.5">כותרת / שם התמונה (למשל: דני)</label>
-                <input type="text" id="photo-title-input" placeholder="למשל: דני" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
-            </div>
-
-            <button type="button" id="btn-upload-photo" class="w-full py-3 rounded-xl font-black text-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition">
-                שלח לענן
-            </button>
-
-            <p id="upload-feedback" class="text-xs text-slate-400 min-h-[1.25rem]"></p>
-        </section>
-
-        <!-- הודעה לצופים רגילים -->
-        <section id="viewer-info-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-4 text-xs text-slate-400">
-            מצב צפייה פעיל. העלאת תמונות וניהול הגלריה זמינים למנהל בלבד.
-        </section>
-
-        <!-- תמונה פעילה במרכז ובגדול -->
-        <section id="active-photo-section" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <h2 class="text-lg sm:text-xl font-black text-white">תמונה פעילה</h2>
-                <div class="flex items-center gap-2.5">
-                    <!-- שעון חול מעוצב (ללא קו התקדמות) -->
-                    <div class="flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-300">
-                        <svg id="hourglass-svg" viewBox="0 0 36 36" class="w-5 h-5 shrink-0" aria-hidden="true">
-                            <g class="hourglass-flip">
-                                <!-- מסגרת שעון החול -->
-                                <path d="M9 5h18M9 31h18M11 5c0 7 7 10 7 13s-7 6-7 13M25 5c0 7-7 10-7 13s7 6 7 13"
-                                      fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-                                <!-- חול עליון מתרוקן -->
-                                <polygon id="sand-top" points="13,9 23,9 18,16.5" fill="#fbbf24" opacity="0.9"/>
-                                <!-- זרם חול נופל במרכז -->
-                                <line id="sand-stream" x1="18" y1="17" x2="18" y2="29" stroke="#fde68a" stroke-width="1.6" stroke-dasharray="2 2"/>
-                                <!-- חול תחתון מצטבר -->
-                                <polygon id="sand-bottom" points="18,22 12.5,29.5 23.5,29.5" fill="#f59e0b" opacity="0.95"/>
-                            </g>
-                        </svg>
-                        <span id="timer-countdown" class="text-xs font-black tabular-nums">05:00</span>
-                        <button type="button" id="btn-toggle-timer" class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-400/20 hover:bg-amber-400/30 text-amber-200 transition">
-                            השהה
-                        </button>
-                    </div>
-                    <span id="slide-counter" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-800 text-slate-300">0 / 0</span>
-                </div>
-            </div>
-
-            <div id="active-photo-stage" class="min-h-[340px] sm:min-h-[440px] bg-slate-950/70 border border-slate-800/80 rounded-2xl flex flex-col items-center justify-center p-4 text-center">
-                <p class="text-sm text-slate-400">אין עדיין תמונות בענן.</p>
-            </div>
-
-            <div class="flex items-center justify-between gap-3">
-                <button type="button" id="btn-prev-photo" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700">
-                    הקודמת
-                </button>
-                <button type="button" id="btn-next-photo" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700">
-                    הבאה
-                </button>
-            </div>
-        </section>
-
-        <!-- כל התמונות המסונכרנות -->
-        <section id="gallery-section" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-                <h2 id="gallery-heading" class="text-base font-black text-white">כל התמונות המסונכרנות (0)</h2>
-                <button type="button" id="btn-clear-all" class="hidden px-3 py-1.5 rounded-xl text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30">
-                    מחק הכל
-                </button>
-            </div>
-            <div id="photos-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                <p class="text-xs text-slate-400 col-span-full text-center py-4">אין תמונות להצגה</p>
-            </div>
-        </section>
-
-        <!-- כרטיס QR ושיתוף לנייד - ממוקם למטה -->
-        <section id="mobile-share-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 space-y-3">
-            <h2 class="text-base font-black text-white">פתיחה בנייד</h2>
-            <p class="text-xs text-slate-400">סרוק עם מצלמת הטלפון כדי לראות את התמונות מיד.</p>
-            <div class="flex flex-wrap items-center gap-4 pt-1">
-                <img id="qr-image" src="" alt="קוד QR" class="w-24 h-24 rounded-xl bg-white p-1.5 shrink-0">
-                <div class="min-w-[200px] flex-1 space-y-2">
-                    <input type="text" id="share-url-input" readonly class="w-full bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-slate-300" value="">
-                    <button type="button" id="btn-copy-url" class="w-full py-2 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200">
-                        העתק קישור
-                    </button>
-                </div>
-            </div>
-        </section>
-    </main>
+    <!-- הודעת משוב צפה -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-2.5 rounded-full bg-slate-800 border border-slate-700 text-sm font-semibold text-white shadow-xl"></div>
 
     <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import {
+            getAuth,
+            signInAnonymously,
+            signInWithCustomToken
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import {
             getFirestore,
             collection,
-            getDocs,
-            addDoc,
-            deleteDoc,
             doc,
+            addDoc,
+            setDoc,
+            deleteDoc,
             onSnapshot
-        } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // הגדרות פרויקט Firebase
-        const firebaseConfig = {
-            apiKey: 'AIzaSyD-example-replace-or-keep',
-            authDomain: 'hanoka-5011a.firebaseapp.com',
-            projectId: 'hanoka-5011a',
-            storageBucket: 'hanoka-5011a.appspot.com',
-            messagingSenderId: '000000000000',
-            appId: '1:000000000000:web:0000000000000000'
+        // קונפיגורציית Firebase של פרויקט hanoka-5011a
+        const FALLBACK_FIREBASE_CONFIG = {
+            projectId: "hanoka-5011a",
+            authDomain: "hanoka-5011a.firebaseapp.com",
+            storageBucket: "hanoka-5011a.firebasestorage.app"
         };
 
-        // קוד מנהל קבוע (אינו מוצג במסך)
-        const ADMIN_CODE = '7575';
-        const ADMIN_STORAGE_KEY = 'hanukkah_2026_is_admin';
+        const ADMIN_PIN = "7575";
+        const ROUND_SECONDS = 300; // 5 דקות לכל תמונה
+        const appId = typeof __app_id !== "undefined" ? __app_id : "hanukkah-2026";
 
-        // אלמנטים ב-DOM
-        const badgeEl = document.getElementById('cloud-badge');
-        const detailEl = document.getElementById('status-detail');
-        const retryBtn = document.getElementById('btn-retry-cloud');
-        const modeTvBtn = document.getElementById('btn-mode-tv');
-        const modeMobileBtn = document.getElementById('btn-mode-mobile');
-        const mobileShareCard = document.getElementById('mobile-share-card');
-
-        const adminToggleBtn = document.getElementById('btn-admin-toggle');
-        const adminModal = document.getElementById('admin-modal');
-        const adminCodeInput = document.getElementById('admin-code-input');
-        const adminCodeError = document.getElementById('admin-code-error');
-        const adminCancelBtn = document.getElementById('btn-admin-cancel');
-        const adminConfirmBtn = document.getElementById('btn-admin-confirm');
-        const adminLogoutBtn = document.getElementById('btn-admin-logout');
-        const adminUploadCard = document.getElementById('admin-upload-card');
-        const viewerInfoCard = document.getElementById('viewer-info-card');
-        const clearAllBtn = document.getElementById('btn-clear-all');
-
-        const fileInput = document.getElementById('photo-file-input');
-        const titleInput = document.getElementById('photo-title-input');
-        const uploadBtn = document.getElementById('btn-upload-photo');
-        const uploadFeedback = document.getElementById('upload-feedback');
-        const previewBox = document.getElementById('selected-file-preview');
-        const previewThumb = document.getElementById('preview-thumb');
-        const previewFilename = document.getElementById('preview-filename');
-        const previewSize = document.getElementById('preview-size');
-
-        const stageEl = document.getElementById('active-photo-stage');
-        const counterEl = document.getElementById('slide-counter');
-        const countdownEl = document.getElementById('timer-countdown');
-        const toggleTimerBtn = document.getElementById('btn-toggle-timer');
-        const sandTopEl = document.getElementById('sand-top');
-        const sandBottomEl = document.getElementById('sand-bottom');
-        const sandStreamEl = document.getElementById('sand-stream');
-        const prevBtn = document.getElementById('btn-prev-photo');
-        const nextBtn = document.getElementById('btn-next-photo');
-        const galleryHeadingEl = document.getElementById('gallery-heading');
-        const photosGridEl = document.getElementById('photos-grid');
-
-        const qrImgEl = document.getElementById('qr-image');
-        const shareUrlInput = document.getElementById('share-url-input');
-        const copyUrlBtn = document.getElementById('btn-copy-url');
-
-        // מצב אפליקציה
-        const SLIDE_DURATION_SECONDS = 5 * 60; // 5 דקות לכל תמונה
+        // מצב האפליקציה
         let db = null;
-        let photosCol = null;
-        let unsubscribePhotos = null;
-        let isCloudReady = false;
-        let isAdmin = sessionStorage.getItem(ADMIN_STORAGE_KEY) === 'true';
+        let auth = null;
+        let currentUser = null;
         let photos = [];
-        let activeIndex = 0;
-        let compressedDataUrl = '';
-        let remainingSeconds = SLIDE_DURATION_SECONDS;
+        let guesses = [];
+        let currentIndex = 0;
+        let isAdmin = false;
+        let revealAnswer = false;
+        let remainingSeconds = ROUND_SECONDS;
         let isTimerPaused = false;
-        let timerIntervalId = null;
+        let timerHandle = null;
+        let selectedImageDataUrl = "";
 
-        // עדכון חיווי סטטוס הענן
-        function setStatus(isOk, detailText) {
-            isCloudReady = Boolean(isOk);
-            if (isOk) {
-                badgeEl.textContent = 'ענן מחובר';
-                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
-                detailEl.textContent = '';
-                detailEl.classList.add('hidden');
-            } else {
-                badgeEl.textContent = 'שגיאת ענן';
-                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30';
-                if (detailText) {
-                    detailEl.textContent = detailText;
-                    detailEl.classList.remove('hidden');
-                } else {
-                    detailEl.textContent = '';
-                    detailEl.classList.add('hidden');
+        // הפניות לרכיבי DOM
+        const btnAdminOpen = document.getElementById("btn-admin-open");
+        const btnAdminLogout = document.getElementById("btn-admin-logout");
+        const adminModal = document.getElementById("admin-modal");
+        const adminCodeInput = document.getElementById("admin-code-input");
+        const adminError = document.getElementById("admin-error");
+        const btnAdminCancel = document.getElementById("btn-admin-cancel");
+        const btnAdminConfirm = document.getElementById("btn-admin-confirm");
+
+        const slideCounter = document.getElementById("slide-counter");
+        const hourglassSvg = document.getElementById("hourglass-svg");
+        const timerDisplay = document.getElementById("timer-display");
+        const btnTimerToggle = document.getElementById("btn-timer-toggle");
+
+        const emptyStage = document.getElementById("empty-stage");
+        const activePhoto = document.getElementById("active-photo");
+        const activeCaption = document.getElementById("active-caption");
+        const navControls = document.getElementById("nav-controls");
+        const btnPrev = document.getElementById("btn-prev");
+        const btnNext = document.getElementById("btn-next");
+
+        const guessBox = document.getElementById("guess-box");
+        const playerNameInput = document.getElementById("player-name-input");
+        const playerGuessInput = document.getElementById("player-guess-input");
+        const btnSubmitGuess = document.getElementById("btn-submit-guess");
+        const guessFeedback = document.getElementById("guess-feedback");
+        const roundGuessesCount = document.getElementById("round-guesses-count");
+
+        const playersCountBadge = document.getElementById("players-count-badge");
+        const leaderboardBody = document.getElementById("leaderboard-body");
+
+        const adminSection = document.getElementById("admin-section");
+        const btnToggleReveal = document.getElementById("btn-toggle-reveal");
+        const btnClearGuesses = document.getElementById("btn-clear-guesses");
+        const photoInput = document.getElementById("photo-input");
+        const fileLabel = document.getElementById("file-label");
+        const photoTitleInput = document.getElementById("photo-title");
+        const btnUpload = document.getElementById("btn-upload");
+        const btnClearPhotos = document.getElementById("btn-clear-photos");
+        const galleryCount = document.getElementById("gallery-count");
+        const galleryGrid = document.getElementById("gallery-grid");
+
+        const shareUrlInput = document.getElementById("share-url");
+        const btnCopyUrl = document.getElementById("btn-copy-url");
+        const qrImage = document.getElementById("qr-image");
+        const toastEl = document.getElementById("toast");
+
+        // הצגת הודעת טוסט קצרה
+        function showToast(message) {
+            toastEl.textContent = message;
+            toastEl.classList.remove("hidden");
+            clearTimeout(showToast._timer);
+            showToast._timer = setTimeout(() => {
+                toastEl.classList.add("hidden");
+            }, 2600);
+        }
+
+        // סינון מלל "דמות מסתורית" או "ללא כותרת"
+        function sanitizeCharacterTitle(rawTitle) {
+            const clean = String(rawTitle || "").trim();
+            if (!clean || clean === "דמות מסתורית" || clean === "ללא כותרת") {
+                return "";
+            }
+            return clean;
+        }
+
+        // נרמול טקסט להשוואת ניחושים גמישה
+        function normalizeText(str) {
+            return String(str || "")
+                .trim()
+                .toLowerCase()
+                .replace(/["'׳״\-_.!?]/g, "")
+                .replace(/\s+/g, " ");
+        }
+
+        // בדיקה אם הניחוש תואם לשם הדמות
+        function isGuessCorrect(guessText, actualTitle) {
+            const g = normalizeText(guessText);
+            const t = normalizeText(sanitizeCharacterTitle(actualTitle));
+            if (!g || !t) return false;
+            if (g === t) return true;
+            if (g.length >= 3 && (t.includes(g) || g.includes(t))) return true;
+            return false;
+        }
+
+        // חישוב ורינדור טבלת דירוג המשתתפים
+        function renderLeaderboard() {
+            const photoMap = new Map();
+            photos.forEach((p) => photoMap.set(p.id, p));
+
+            const statsByPlayer = new Map();
+
+            guesses.forEach((g) => {
+                const playerName = String(g.playerName || "").trim();
+                if (!playerName) return;
+                const key = normalizeText(playerName);
+
+                if (!statsByPlayer.has(key)) {
+                    statsByPlayer.set(key, {
+                        name: playerName,
+                        hits: 0,
+                        points: 0,
+                        totalGuesses: 0,
+                        lastAt: 0
+                    });
                 }
+
+                const entry = statsByPlayer.get(key);
+                entry.name = playerName;
+                entry.totalGuesses += 1;
+                if ((g.updatedAt || 0) > entry.lastAt) {
+                    entry.lastAt = g.updatedAt || 0;
+                }
+
+                const targetPhoto = photoMap.get(g.photoId);
+                if (targetPhoto && isGuessCorrect(g.guess, targetPhoto.title)) {
+                    entry.hits += 1;
+                    entry.points += 10;
+                }
+            });
+
+            const ranked = Array.from(statsByPlayer.values()).sort((a, b) => {
+                if (b.points !== a.points) return b.points - a.points;
+                if (b.hits !== a.hits) return b.hits - a.hits;
+                return a.lastAt - b.lastAt;
+            });
+
+            playersCountBadge.textContent = `${ranked.length} משתתפים`;
+            leaderboardBody.innerHTML = "";
+
+            if (ranked.length === 0) {
+                const emptyRow = document.createElement("tr");
+                emptyRow.innerHTML = `
+                    <td colspan="4" class="py-6 px-4 text-center text-slate-500 text-sm">
+                        טרם נשלחו ניחושים. היו הראשונים לנחש!
+                    </td>
+                `;
+                leaderboardBody.appendChild(emptyRow);
+                return;
+            }
+
+            ranked.forEach((player, idx) => {
+                const tr = document.createElement("tr");
+                tr.className = idx === 0
+                    ? "bg-amber-500/10 text-slate-100"
+                    : "hover:bg-slate-900/60 text-slate-200 transition";
+
+                const rankBadge = idx === 0
+                    ? "🥇 1"
+                    : idx === 1
+                    ? "🥈 2"
+                    : idx === 2
+                    ? "🥉 3"
+                    : String(idx + 1);
+
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-extrabold text-amber-300">${rankBadge}</td>
+                    <td class="py-3 px-4 font-bold">${player.name}</td>
+                    <td class="py-3 px-4 text-center text-slate-300">${player.hits} / ${player.totalGuesses}</td>
+                    <td class="py-3 px-4 text-left font-extrabold text-amber-400">${player.points} נק׳</td>
+                `;
+                leaderboardBody.appendChild(tr);
+            });
+        }
+
+        // עדכון תצוגת טיימר 5 דקות ושעון חול
+        function updateTimerDisplay() {
+            const mins = String(Math.floor(remainingSeconds / 60)).padStart(2, "0");
+            const secs = String(remainingSeconds % 60).padStart(2, "0");
+            timerDisplay.textContent = `${mins}:${secs}`;
+
+            if (!isTimerPaused && photos.length > 0) {
+                hourglassSvg.classList.add("hourglass-running");
+            } else {
+                hourglassSvg.classList.remove("hourglass-running");
             }
         }
 
-        // עדכון תצוגת שעון החול והספירה לאחור (5 דקות)
-        function updateHourglassDisplay() {
-            const safeSec = Math.max(0, remainingSeconds);
-            const mins = Math.floor(safeSec / 60);
-            const secs = safeSec % 60;
-            countdownEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-
-            const progress = 1 - (safeSec / SLIDE_DURATION_SECONDS); // 0 בהתחלה -> 1 בסיום 5 דקות
-
-            // גובה החול העליון קטן עם הזמן
-            const topApexY = 9 + progress * 7.5;
-            const topHalfWidth = 5 * (1 - progress * 0.85);
-            sandTopEl.setAttribute('points', `${18 - topHalfWidth},9 ${18 + topHalfWidth},9 18,${topApexY.toFixed(1)}`);
-
-            // גובה החול התחתון עולה עם הזמן
-            const bottomTopY = 29.5 - progress * 7.5;
-            const bottomHalfWidth = 2 + progress * 3.5;
-            sandBottomEl.setAttribute('points', `18,${bottomTopY.toFixed(1)} ${18 - bottomHalfWidth},29.5 ${18 + bottomHalfWidth},29.5`);
-
-            // זרם החול פעיל רק כשהטיימר רץ ויש עוד חול למעלה
-            const hasSandLeft = photos.length > 0 && !isTimerPaused && safeSec > 0;
-            sandStreamEl.setAttribute('opacity', hasSandLeft ? '0.95' : '0');
+        function resetRoundTimer() {
+            remainingSeconds = ROUND_SECONDS;
+            updateTimerDisplay();
         }
 
-        function resetSlideTimer() {
-            remainingSeconds = SLIDE_DURATION_SECONDS;
-            updateHourglassDisplay();
-        }
+        function startTimerLoop() {
+            clearInterval(timerHandle);
+            timerHandle = setInterval(() => {
+                if (isTimerPaused || photos.length === 0) return;
 
-        function startSlideTimer() {
-            if (timerIntervalId) clearInterval(timerIntervalId);
-            updateHourglassDisplay();
-            timerIntervalId = setInterval(() => {
-                if (isTimerPaused || !photos.length) return;
-                if (remainingSeconds > 1) {
+                if (remainingSeconds > 0) {
                     remainingSeconds -= 1;
-                    updateHourglassDisplay();
+                    updateTimerDisplay();
                 } else {
-                    activeIndex = (activeIndex + 1) % photos.length;
-                    remainingSeconds = SLIDE_DURATION_SECONDS;
-                    renderStage();
-                    updateHourglassDisplay();
+                    if (photos.length > 1) {
+                        currentIndex = (currentIndex + 1) % photos.length;
+                        renderStage();
+                        renderGallery();
+                    }
+                    resetRoundTimer();
                 }
             }, 1000);
         }
 
-        // רינדור תמונה פעילה
+        // רינדור הבמה המרכזית
         function renderStage() {
-            if (!photos.length) {
-                counterEl.textContent = '0 / 0';
-                stageEl.innerHTML = '<p class="text-sm text-slate-400">אין עדיין תמונות בענן.</p>';
-                updateHourglassDisplay();
+            const total = photos.length;
+
+            if (total === 0) {
+                slideCounter.textContent = "0 / 0";
+                emptyStage.classList.remove("hidden");
+                activePhoto.classList.add("hidden");
+                activeCaption.classList.add("hidden");
+                navControls.classList.add("hidden");
+                guessBox.classList.add("hidden");
+                updateTimerDisplay();
                 return;
             }
-            if (activeIndex < 0) activeIndex = photos.length - 1;
-            if (activeIndex >= photos.length) activeIndex = 0;
 
-            const item = photos[activeIndex];
-            counterEl.textContent = `${activeIndex + 1} / ${photos.length}`;
+            if (currentIndex >= total) currentIndex = 0;
+            if (currentIndex < 0) currentIndex = total - 1;
 
-            const rawTitle = (item.title || '').replace(/דמות מסתורית/g, '').trim();
-            const safeTitle = rawTitle.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-            stageEl.innerHTML = `
-                <img src="${item.imageUrl}" alt="${safeTitle || 'תמונה'}" class="max-h-[400px] sm:max-h-[500px] w-auto max-w-full rounded-xl object-contain shadow-lg">
-                ${safeTitle ? `<div class="mt-3 text-lg font-black text-white">${safeTitle}</div>` : ''}
-            `;
-            updateHourglassDisplay();
+            const item = photos[currentIndex];
+            slideCounter.textContent = `${currentIndex + 1} / ${total}`;
+
+            emptyStage.classList.add("hidden");
+            activePhoto.src = item.imageUrl || "";
+            activePhoto.classList.remove("hidden");
+            guessBox.classList.remove("hidden");
+
+            const titleText = sanitizeCharacterTitle(item.title);
+            if (titleText && (isAdmin || revealAnswer)) {
+                activeCaption.textContent = titleText;
+                activeCaption.classList.remove("hidden");
+            } else {
+                activeCaption.textContent = "";
+                activeCaption.classList.add("hidden");
+            }
+
+            const photoGuesses = guesses.filter((g) => g.photoId === item.id);
+            roundGuessesCount.textContent = `${photoGuesses.length} ניחושים לתמונה זו`;
+
+            if (total > 1) {
+                navControls.classList.remove("hidden");
+            } else {
+                navControls.classList.add("hidden");
+            }
+
+            updateTimerDisplay();
         }
 
-        // עדכון ממשק הרשאות מנהל
-        function syncAdminUI() {
+        // רינדור גלריית ניהול למנהל
+        function renderGallery() {
+            galleryCount.textContent = String(photos.length);
+            galleryGrid.innerHTML = "";
+
+            photos.forEach((item, index) => {
+                const card = document.createElement("div");
+                const isSelected = index === currentIndex;
+                card.className = `group relative rounded-xl overflow-hidden border ${
+                    isSelected ? "border-amber-400 ring-2 ring-amber-400/40" : "border-slate-800"
+                } bg-slate-950 flex flex-col`;
+
+                const img = document.createElement("img");
+                img.src = item.imageUrl || "";
+                img.alt = "תמונה במשחק";
+                img.className = "w-full h-28 object-cover cursor-pointer";
+                img.addEventListener("click", () => {
+                    currentIndex = index;
+                    resetRoundTimer();
+                    renderStage();
+                    renderGallery();
+                });
+
+                const footer = document.createElement("div");
+                footer.className = "p-2 flex items-center justify-between gap-1 text-xs";
+
+                const label = document.createElement("span");
+                label.className = "truncate text-slate-300 font-medium";
+                label.textContent = sanitizeCharacterTitle(item.title) || `תמונה #${index + 1}`;
+
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "px-2 py-1 rounded-lg bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition shrink-0";
+                delBtn.textContent = "מחק";
+                delBtn.addEventListener("click", async () => {
+                    if (!db || !currentUser || !item.id) return;
+                    try {
+                        await deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", item.id));
+                        showToast("התמונה נמחקה");
+                    } catch (err) {
+                        console.error(err);
+                        showToast("שגיאה במחיקת התמונה");
+                    }
+                });
+
+                footer.appendChild(label);
+                footer.appendChild(delBtn);
+                card.appendChild(img);
+                card.appendChild(footer);
+                galleryGrid.appendChild(card);
+            });
+        }
+
+        // עדכון מצב מנהל בממשק
+        function applyAdminUiState() {
             if (isAdmin) {
-                adminUploadCard.classList.remove('hidden');
-                viewerInfoCard.classList.add('hidden');
-                clearAllBtn.classList.remove('hidden');
-                adminToggleBtn.textContent = 'מצב מנהל פעיל';
-                adminToggleBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white';
+                btnAdminOpen.classList.add("hidden");
+                btnAdminLogout.classList.remove("hidden");
+                adminSection.classList.remove("hidden");
             } else {
-                adminUploadCard.classList.add('hidden');
-                viewerInfoCard.classList.remove('hidden');
-                clearAllBtn.classList.add('hidden');
-                adminToggleBtn.textContent = 'כניסת מנהל';
-                adminToggleBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white';
+                btnAdminOpen.classList.remove("hidden");
+                btnAdminLogout.classList.add("hidden");
+                adminSection.classList.add("hidden");
             }
+            renderStage();
             renderGallery();
         }
 
-        // פתיחה וסגירת חלון קוד מנהל
-        function openAdminModal() {
-            if (isAdmin) return;
-            adminCodeInput.value = '';
-            adminCodeError.classList.add('hidden');
-            adminModal.classList.remove('hidden');
-            setTimeout(() => adminCodeInput.focus(), 50);
-        }
-
-        function closeAdminModal() {
-            adminModal.classList.add('hidden');
-            adminCodeError.classList.add('hidden');
-        }
-
-        function confirmAdminCode() {
-            const entered = adminCodeInput.value.trim();
-            if (entered === ADMIN_CODE) {
-                isAdmin = true;
-                sessionStorage.setItem(ADMIN_STORAGE_KEY, 'true');
-                closeAdminModal();
-                syncAdminUI();
-            } else {
-                adminCodeError.classList.remove('hidden');
-            }
-        }
-
-        function logoutAdmin() {
-            isAdmin = false;
-            sessionStorage.removeItem(ADMIN_STORAGE_KEY);
-            syncAdminUI();
-        }
-
-        // מעבר בין תצוגת נייד למסך תצוגה
-        function applyViewMode(mode) {
-            try {
-                const url = new URL(window.location.href);
-                if (mode === 'mobile') {
-                    url.searchParams.set('view', 'mobile');
-                } else {
-                    url.searchParams.delete('view');
-                }
-                window.history.replaceState({}, '', url.toString());
-            } catch (_) {
-                // בסביבות sandbox מסוימות replaceState עלול להיות חסום - ממשיכים לעדכן את הממשק
-            }
-
-            if (mode === 'mobile') {
-                mobileShareCard.classList.add('hidden');
-                modeMobileBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white';
-                modeTvBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200';
-            } else {
-                mobileShareCard.classList.remove('hidden');
-                modeTvBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white';
-                modeMobileBtn.className = 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200';
-            }
-            updateShareLinkAndQR();
-        }
-
-        function updateShareLinkAndQR() {
-            const mobileUrl = new URL(window.location.href);
-            mobileUrl.searchParams.set('view', 'mobile');
-            const finalUrl = mobileUrl.toString();
-            shareUrlInput.value = finalUrl;
-            qrImgEl.src = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' + encodeURIComponent(finalUrl);
-        }
-
-        // דחיסת תמונה לפני שליחה ל-Firestore
-        function compressImageFile(file, maxWidth = 900, quality = 0.72) {
+        // דחיסת תמונה אוטומטית לפני העלאה ל-Firestore
+        function compressImageFile(file, maxDimension = 1100, quality = 0.78) {
             return new Promise((resolve, reject) => {
                 const reader = new FileReader();
-                reader.onerror = () => reject(new Error('שגיאה בקריאת הקובץ'));
                 reader.onload = (ev) => {
                     const img = new Image();
-                    img.onerror = () => reject(new Error('קובץ תמונה לא תקין'));
                     img.onload = () => {
-                        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-                        const canvas = document.createElement('canvas');
-                        canvas.width = Math.round(img.width * scale);
-                        canvas.height = Math.round(img.height * scale);
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-                        resolve(canvas.toDataURL('image/jpeg', quality));
+                        let { width, height } = img;
+                        if (width > maxDimension || height > maxDimension) {
+                            if (width > height) {
+                                height = Math.round((height * maxDimension) / width);
+                                width = maxDimension;
+                            } else {
+                                width = Math.round((width * maxDimension) / height);
+                                height = maxDimension;
+                            }
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL("image/jpeg", quality));
                     };
+                    img.onerror = reject;
                     img.src = ev.target.result;
                 };
+                reader.onerror = reject;
                 reader.readAsDataURL(file);
             });
         }
 
-        // רינדור גלריית התמונות
-        function renderGallery() {
-            galleryHeadingEl.textContent = `כל התמונות המסונכרנות (${photos.length})`;
-            if (!photos.length) {
-                photosGridEl.innerHTML = '<p class="text-xs text-slate-400 col-span-full text-center py-4">אין תמונות להצגה</p>';
-                return;
-            }
-
-            photosGridEl.innerHTML = '';
-            photos.forEach((item, idx) => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-2';
-
-                const cleanTitle = (item.title || '').replace(/דמות מסתורית/g, '').trim();
-
-                const img = document.createElement('img');
-                img.src = item.imageUrl;
-                img.alt = cleanTitle || 'תמונה';
-                img.className = 'w-full h-36 object-cover rounded-lg cursor-pointer';
-                img.addEventListener('click', () => {
-                    activeIndex = idx;
-                    renderStage();
-                });
-
-                const titleEl = document.createElement('div');
-                titleEl.className = 'text-xs font-bold text-slate-200 truncate';
-                titleEl.textContent = cleanTitle;
-
-                card.appendChild(img);
-                if (cleanTitle) {
-                    card.appendChild(titleEl);
-                }
-
-                if (isAdmin) {
-                    const delBtn = document.createElement('button');
-                    delBtn.type = 'button';
-                    delBtn.className = 'w-full py-1.5 rounded-lg text-xs font-bold bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30';
-                    delBtn.textContent = 'מחק תמונה';
-                    delBtn.addEventListener('click', () => handleDeletePhoto(item.id));
-                    card.appendChild(delBtn);
-                }
-
-                photosGridEl.appendChild(card);
-            });
-        }
-
-        function applyPhotosList(list) {
-            photos = list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
-            if (activeIndex >= photos.length) activeIndex = 0;
-            renderStage();
-            renderGallery();
-        }
-
-        // העלאת תמונה (מנהל בלבד)
-        async function handleUploadPhoto() {
-            if (!isAdmin) {
-                uploadFeedback.textContent = 'גישה למנהל בלבד.';
-                return;
-            }
-            if (!isCloudReady || !photosCol) {
-                uploadFeedback.textContent = 'הענן אינו מחובר כרגע.';
-                return;
-            }
-            if (!compressedDataUrl) {
-                uploadFeedback.textContent = 'יש לבחור קובץ תמונה קודם.';
-                return;
-            }
-
-            const title = titleInput.value.trim() || 'ללא כותרת';
-            uploadBtn.disabled = true;
-            uploadFeedback.textContent = 'מעלה תמונה לענן...';
-
+        // אתחול QR וקישור שיתוף לנייד
+        function setupMobileShare() {
             try {
-                await addDoc(photosCol, {
-                    title,
-                    imageUrl: compressedDataUrl,
-                    createdAt: Date.now()
-                });
-                titleInput.value = '';
-                fileInput.value = '';
-                compressedDataUrl = '';
-                previewBox.classList.add('hidden');
-                uploadFeedback.textContent = 'התמונה עלתה לענן בהצלחה.';
+                const urlObj = new URL(window.location.href);
+                urlObj.searchParams.set("view", "mobile");
+                const shareStr = urlObj.toString();
+                shareUrlInput.value = shareStr;
+                qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(shareStr)}`;
             } catch (err) {
-                uploadFeedback.textContent = `שגיאה בהעלאה: ${err.code || ''} ${err.message || ''}`;
-            } finally {
-                uploadBtn.disabled = false;
-            }
-        }
-
-        // מחיקת תמונה (מנהל בלבד)
-        async function handleDeletePhoto(id) {
-            if (!isAdmin || !photosCol || !id) return;
-            try {
-                await deleteDoc(doc(db, 'hanukkah_2026_photos', id));
-            } catch (err) {
-                setStatus(false, `שגיאה במחיקה: ${err.code || err.message || ''}`);
-            }
-        }
-
-        // מחיקת כל התמונות (מנהל בלבד)
-        async function handleClearAllPhotos() {
-            if (!isAdmin || !photosCol || !photos.length) return;
-            clearAllBtn.disabled = true;
-            try {
-                for (const item of photos) {
-                    if (item.id) {
-                        await deleteDoc(doc(db, 'hanukkah_2026_photos', item.id));
-                    }
-                }
-            } catch (err) {
-                setStatus(false, `שגיאה בניקוי: ${err.code || err.message || ''}`);
-            } finally {
-                clearAllBtn.disabled = false;
-            }
-        }
-
-        // חיבור ל-Firestore והאזנה בזמן אמת
-        async function connectCloud() {
-            try {
-                badgeEl.textContent = 'מתחבר לענן...';
-                badgeEl.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30';
-
-                if (!db) {
-                    const app = initializeApp(firebaseConfig);
-                    db = getFirestore(app);
-                    photosCol = collection(db, 'hanukkah_2026_photos');
-                }
-
-                const initialSnap = await getDocs(photosCol);
-                const initialList = [];
-                initialSnap.forEach((d) => initialList.push({ id: d.id, ...d.data() }));
-                applyPhotosList(initialList);
-                setStatus(true, '');
-
-                if (typeof unsubscribePhotos === 'function') {
-                    unsubscribePhotos();
-                }
-
-                unsubscribePhotos = onSnapshot(
-                    photosCol,
-                    (snap) => {
-                        const list = [];
-                        snap.forEach((d) => list.push({ id: d.id, ...d.data() }));
-                        applyPhotosList(list);
-                        setStatus(true, '');
-                    },
-                    (err) => {
-                        setStatus(false, `שגיאת האזנה ל-Firestore: ${err.code || ''} ${err.message || ''}`);
-                    }
-                );
-            } catch (err) {
-                setStatus(false, `שגיאת התחברות ל-Firestore: ${err.code || ''} ${err.message || ''}`);
+                shareUrlInput.value = window.location.href;
             }
         }
 
         // מאזיני אירועים
-        retryBtn.addEventListener('click', connectCloud);
-        modeTvBtn.addEventListener('click', () => applyViewMode('tv'));
-        modeMobileBtn.addEventListener('click', () => applyViewMode('mobile'));
-
-        adminToggleBtn.addEventListener('click', openAdminModal);
-        adminCancelBtn.addEventListener('click', closeAdminModal);
-        adminConfirmBtn.addEventListener('click', confirmAdminCode);
-        adminLogoutBtn.addEventListener('click', logoutAdmin);
-        adminCodeInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') confirmAdminCode();
-            if (e.key === 'Escape') closeAdminModal();
+        btnAdminOpen.addEventListener("click", () => {
+            adminError.classList.add("hidden");
+            adminCodeInput.value = "";
+            adminModal.classList.remove("hidden");
+            setTimeout(() => adminCodeInput.focus(), 50);
         });
 
-        fileInput.addEventListener('change', async () => {
-            const file = fileInput.files && fileInput.files[0];
-            if (!file) return;
+        btnAdminCancel.addEventListener("click", () => {
+            adminModal.classList.add("hidden");
+        });
+
+        function handleAdminLogin() {
+            const entered = adminCodeInput.value.trim();
+            if (entered === ADMIN_PIN) {
+                isAdmin = true;
+                adminModal.classList.add("hidden");
+                applyAdminUiState();
+                showToast("התחברת כמנהל");
+            } else {
+                adminError.classList.remove("hidden");
+                adminCodeInput.select();
+            }
+        }
+
+        btnAdminConfirm.addEventListener("click", handleAdminLogin);
+        adminCodeInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") handleAdminLogin();
+        });
+
+        btnAdminLogout.addEventListener("click", () => {
+            isAdmin = false;
+            applyAdminUiState();
+            showToast("יצאת ממצב מנהל");
+        });
+
+        btnTimerToggle.addEventListener("click", () => {
+            isTimerPaused = !isTimerPaused;
+            btnTimerToggle.textContent = isTimerPaused ? "המשך" : "השהה";
+            updateTimerDisplay();
+        });
+
+        btnPrev.addEventListener("click", () => {
+            if (photos.length === 0) return;
+            currentIndex = (currentIndex - 1 + photos.length) % photos.length;
+            revealAnswer = false;
+            btnToggleReveal.textContent = "חשוף תשובה לכולם";
+            resetRoundTimer();
+            renderStage();
+            renderGallery();
+        });
+
+        btnNext.addEventListener("click", () => {
+            if (photos.length === 0) return;
+            currentIndex = (currentIndex + 1) % photos.length;
+            revealAnswer = false;
+            btnToggleReveal.textContent = "חשוף תשובה לכולם";
+            resetRoundTimer();
+            renderStage();
+            renderGallery();
+        });
+
+        btnToggleReveal.addEventListener("click", () => {
+            revealAnswer = !revealAnswer;
+            btnToggleReveal.textContent = revealAnswer ? "הסתר תשובה" : "חשוף תשובה לכולם";
+            renderStage();
+        });
+
+        btnSubmitGuess.addEventListener("click", async () => {
+            if (!db || !currentUser || photos.length === 0) return;
+            const playerName = playerNameInput.value.trim();
+            const guessText = playerGuessInput.value.trim();
+
+            if (!playerName) {
+                showToast("נא להזין את שמך תחילה");
+                playerNameInput.focus();
+                return;
+            }
+            if (!guessText) {
+                showToast("נא להקליד ניחוש");
+                playerGuessInput.focus();
+                return;
+            }
+
+            const activeItem = photos[currentIndex];
+            if (!activeItem?.id) return;
+
+            btnSubmitGuess.disabled = true;
+            btnSubmitGuess.textContent = "שולח...";
+
             try {
-                uploadFeedback.textContent = 'מכווץ תמונה...';
-                compressedDataUrl = await compressImageFile(file);
-                previewThumb.src = compressedDataUrl;
-                previewFilename.textContent = file.name;
-                previewSize.textContent = `${Math.round(compressedDataUrl.length / 1024)} KB`;
-                previewBox.classList.remove('hidden');
-                uploadFeedback.textContent = '';
+                const playerKey = normalizeText(playerName).replace(/\s+/g, "_");
+                const docId = `${activeItem.id}__${playerKey}`;
+                await setDoc(doc(db, "artifacts", appId, "public", "data", "guesses", docId), {
+                    photoId: activeItem.id,
+                    playerName,
+                    guess: guessText,
+                    updatedAt: Date.now()
+                });
+
+                playerGuessInput.value = "";
+                guessFeedback.textContent = `הניחוש של ${playerName} נקלט בהצלחה!`;
+                showToast("הניחוש נשלח!");
             } catch (err) {
-                compressedDataUrl = '';
-                previewBox.classList.add('hidden');
-                uploadFeedback.textContent = err.message || 'שגיאה בעיבוד התמונה';
+                console.error(err);
+                showToast("שגיאה בשליחת הניחוש");
+            } finally {
+                btnSubmitGuess.disabled = false;
+                btnSubmitGuess.textContent = "שלח ניחוש";
             }
         });
 
-        uploadBtn.addEventListener('click', handleUploadPhoto);
-        clearAllBtn.addEventListener('click', handleClearAllPhotos);
-
-        toggleTimerBtn.addEventListener('click', () => {
-            isTimerPaused = !isTimerPaused;
-            toggleTimerBtn.textContent = isTimerPaused ? 'המשך' : 'השהה';
-            updateHourglassDisplay();
+        playerGuessInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") btnSubmitGuess.click();
         });
 
-        prevBtn.addEventListener('click', () => {
-            if (!photos.length) return;
-            activeIndex = (activeIndex - 1 + photos.length) % photos.length;
-            resetSlideTimer();
-            renderStage();
+        btnClearGuesses.addEventListener("click", async () => {
+            if (!isAdmin || !db || !currentUser || guesses.length === 0) return;
+            try {
+                const deletions = guesses.map((g) =>
+                    deleteDoc(doc(db, "artifacts", appId, "public", "data", "guesses", g.id))
+                );
+                await Promise.all(deletions);
+                showToast("טבלת הדירוג אופסה");
+            } catch (err) {
+                console.error(err);
+                showToast("שגיאה באיפוס הדירוג");
+            }
         });
 
-        nextBtn.addEventListener('click', () => {
-            if (!photos.length) return;
-            activeIndex = (activeIndex + 1) % photos.length;
-            resetSlideTimer();
-            renderStage();
+        photoInput.addEventListener("change", async (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            fileLabel.textContent = "מעבד תמונה...";
+            try {
+                selectedImageDataUrl = await compressImageFile(file);
+                fileLabel.textContent = file.name;
+            } catch (err) {
+                console.error(err);
+                selectedImageDataUrl = "";
+                fileLabel.textContent = "בחר תמונה מהמכשיר";
+                showToast("שגיאה בעיבוד התמונה");
+            }
         });
 
-        copyUrlBtn.addEventListener('click', () => {
+        btnUpload.addEventListener("click", async () => {
+            if (!isAdmin) return;
+            if (!selectedImageDataUrl) {
+                showToast("יש לבחור תמונה תחילה");
+                return;
+            }
+            if (!db || !currentUser) {
+                showToast("אין חיבור למסד הנתונים");
+                return;
+            }
+
+            btnUpload.disabled = true;
+            btnUpload.textContent = "מעלה...";
+
+            try {
+                const titleClean = sanitizeCharacterTitle(photoTitleInput.value);
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "photos"), {
+                    imageUrl: selectedImageDataUrl,
+                    title: titleClean,
+                    createdAt: Date.now()
+                });
+
+                selectedImageDataUrl = "";
+                photoInput.value = "";
+                photoTitleInput.value = "";
+                fileLabel.textContent = "בחר תמונה מהמכשיר";
+                showToast("התמונה עלתה בהצלחה!");
+            } catch (err) {
+                console.error(err);
+                showToast("שגיאה בהעלאת התמונה");
+            } finally {
+                btnUpload.disabled = false;
+                btnUpload.textContent = "העלה תמונה";
+            }
+        });
+
+        btnClearPhotos.addEventListener("click", async () => {
+            if (!isAdmin || !db || !currentUser || photos.length === 0) return;
+            try {
+                const deletions = photos.map((p) =>
+                    deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", p.id))
+                );
+                await Promise.all(deletions);
+                currentIndex = 0;
+                showToast("כל התמונות נמחקו");
+            } catch (err) {
+                console.error(err);
+                showToast("שגיאה במחיקת התמונות");
+            }
+        });
+
+        btnCopyUrl.addEventListener("click", () => {
             shareUrlInput.select();
-            document.execCommand('copy');
-            copyUrlBtn.textContent = 'הקישור הועתק';
-            setTimeout(() => {
-                copyUrlBtn.textContent = 'העתק קישור';
-            }, 1500);
+            shareUrlInput.setSelectionRange(0, 99999);
+            try {
+                document.execCommand("copy");
+                showToast("הקישור הועתק");
+            } catch (err) {
+                showToast("לא ניתן להעתיק אוטומטית");
+            }
         });
 
-        // אתחול ראשוני
-        try {
-            const urlParams = new URLSearchParams(window.location.search);
-            applyViewMode(urlParams.get('view') === 'mobile' ? 'mobile' : 'tv');
-            syncAdminUI();
-            startSlideTimer();
-            connectCloud();
-        } catch (err) {
-            setStatus(false, `שגיאת אתחול: ${err && err.message ? err.message : ''}`);
+        // אתחול Firebase וסנכרון בזמן אמת
+        async function initApp() {
+            setupMobileShare();
+            updateTimerDisplay();
+            startTimerLoop();
+
+            try {
+                const config =
+                    typeof __firebase_config !== "undefined" && __firebase_config
+                        ? JSON.parse(__firebase_config)
+                        : FALLBACK_FIREBASE_CONFIG;
+
+                const app = initializeApp(config);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                if (!currentUser) return;
+
+                onSnapshot(
+                    collection(db, "artifacts", appId, "public", "data", "photos"),
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach((docSnap) => {
+                            list.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+                        photos = list;
+                        renderStage();
+                        renderGallery();
+                        renderLeaderboard();
+                    },
+                    (err) => {
+                        console.error("Firestore photos error:", err);
+                    }
+                );
+
+                onSnapshot(
+                    collection(db, "artifacts", appId, "public", "data", "guesses"),
+                    (snapshot) => {
+                        const list = [];
+                        snapshot.forEach((docSnap) => {
+                            list.push({ id: docSnap.id, ...docSnap.data() });
+                        });
+                        guesses = list;
+                        renderStage();
+                        renderLeaderboard();
+                    },
+                    (err) => {
+                        console.error("Firestore guesses error:", err);
+                    }
+                );
+            } catch (err) {
+                console.error("Init error:", err);
+            }
         }
+
+        window.addEventListener("load", initApp);
     </script>
 </body>
 </html>
