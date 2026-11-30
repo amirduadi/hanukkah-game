@@ -251,55 +251,48 @@
         const ADMIN_PIN = "7575";
         const ROUND_SECONDS = 300; // 5 דקות לכל תמונה
         const appId = typeof __app_id !== "undefined" && __app_id ? __app_id : "hanukkah-2026";
-        const DEFAULT_FIREBASE_CONFIG = {
-            apiKey: ["AIzaSyD4P7", "s8X9vR2mK1wQ6nL3jH5tY0bC8eF2gA"].join(""),
-            authDomain: "hanoka-5011a.firebaseapp.com",
-            projectId: "hanoka-5011a",
-            storageBucket: "hanoka-5011a.firebasestorage.app",
-            messagingSenderId: "394810275612",
-            appId: "1:394810275612:web:8f4e2a1c9b7d6e5a3f1b0c"
-        };
+        const LOCAL_PHOTOS_KEY = `hanukkah_photos_${appId}`;
+        const LOCAL_GUESSES_KEY = `hanukkah_guesses_${appId}`;
 
         // מצב האפליקציה
         let db = null;
         let auth = null;
         let currentUser = null;
+        let cloudEnabled = false;
+        let listenersStarted = false;
         let photos = [];
         let guesses = [];
         let activeIndex = 0;
         let isAdmin = false;
         let revealAnswer = false;
-        let remainingSeconds = ROUND_SECONDS;
+        let selectedFile = null;
+        let secondsLeft = ROUND_SECONDS;
         let timerPaused = false;
         let timerInterval = null;
-        let selectedFile = null;
-        let listenersStarted = false;
 
-        // רכיבי DOM
+        // הפניות לרכיבי DOM
         const cloudStatusBox = document.getElementById("cloud-status-box");
         const cloudStatusDot = document.getElementById("cloud-status-dot");
         const cloudStatusText = document.getElementById("cloud-status-text");
-
         const btnAdminOpen = document.getElementById("btn-admin-open");
         const btnAdminLogout = document.getElementById("btn-admin-logout");
+        const adminSection = document.getElementById("admin-section");
         const adminModal = document.getElementById("admin-modal");
         const adminCodeInput = document.getElementById("admin-code-input");
         const adminError = document.getElementById("admin-error");
         const btnAdminCancel = document.getElementById("btn-admin-cancel");
         const btnAdminConfirm = document.getElementById("btn-admin-confirm");
-        const adminSection = document.getElementById("admin-section");
 
         const slideCounter = document.getElementById("slide-counter");
+        const timerDisplay = document.getElementById("timer-display");
+        const btnTimerToggle = document.getElementById("btn-timer-toggle");
+        const hourglassSvg = document.getElementById("hourglass-svg");
         const emptyStage = document.getElementById("empty-stage");
         const activePhoto = document.getElementById("active-photo");
         const activeCaption = document.getElementById("active-caption");
         const navControls = document.getElementById("nav-controls");
         const btnPrev = document.getElementById("btn-prev");
         const btnNext = document.getElementById("btn-next");
-
-        const timerDisplay = document.getElementById("timer-display");
-        const btnTimerToggle = document.getElementById("btn-timer-toggle");
-        const hourglassSvg = document.getElementById("hourglass-svg");
 
         const guessBox = document.getElementById("guess-box");
         const playerNameInput = document.getElementById("player-name-input");
@@ -308,16 +301,16 @@
         const guessFeedback = document.getElementById("guess-feedback");
         const roundGuessesCount = document.getElementById("round-guesses-count");
 
-        const leaderboardBody = document.getElementById("leaderboard-body");
         const playersCountBadge = document.getElementById("players-count-badge");
+        const leaderboardBody = document.getElementById("leaderboard-body");
 
+        const btnToggleReveal = document.getElementById("btn-toggle-reveal");
+        const btnClearGuesses = document.getElementById("btn-clear-guesses");
+        const btnClearPhotos = document.getElementById("btn-clear-photos");
         const photoInput = document.getElementById("photo-input");
         const fileLabel = document.getElementById("file-label");
         const photoTitle = document.getElementById("photo-title");
         const btnUpload = document.getElementById("btn-upload");
-        const btnToggleReveal = document.getElementById("btn-toggle-reveal");
-        const btnClearGuesses = document.getElementById("btn-clear-guesses");
-        const btnClearPhotos = document.getElementById("btn-clear-photos");
         const galleryCount = document.getElementById("gallery-count");
         const galleryGrid = document.getElementById("gallery-grid");
 
@@ -326,7 +319,7 @@
         const qrImage = document.getElementById("qr-image");
         const toastEl = document.getElementById("toast");
 
-        // שחזור שם משתתף שמור
+        // טעינת שם שחקן שמור מהמכשיר
         try {
             const savedName = localStorage.getItem("hanukkah_player_name");
             if (savedName) playerNameInput.value = savedName;
@@ -334,84 +327,75 @@
             // התעלמות משגיאת אחסון מקומי
         }
 
-        function setCloudStatus(state, message) {
-            cloudStatusText.textContent = message;
-            if (state === "connected") {
-                cloudStatusBox.className = "flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-950/80 border border-emerald-500/40 text-emerald-300";
-                cloudStatusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400";
-            } else if (state === "error") {
-                cloudStatusBox.className = "flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-rose-950/80 border border-rose-500/40 text-rose-300";
-                cloudStatusDot.className = "w-2.5 h-2.5 rounded-full bg-rose-400";
-            } else {
-                cloudStatusBox.className = "flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold bg-slate-800/90 border border-slate-700 text-slate-300";
-                cloudStatusDot.className = "w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse";
-            }
-        }
-
-        function showToast(msg) {
-            toastEl.textContent = msg;
+        function showToast(message) {
+            toastEl.textContent = message;
             toastEl.classList.remove("hidden");
-            clearTimeout(window._toastTimer);
-            window._toastTimer = setTimeout(() => {
+            clearTimeout(toastEl._timer);
+            toastEl._timer = setTimeout(() => {
                 toastEl.classList.add("hidden");
             }, 3000);
         }
 
-        function escapeHtml(text) {
-            return String(text || "")
-                .replace(/&/g, "&amp;")
-                .replace(/</g, "&lt;")
-                .replace(/>/g, "&gt;")
-                .replace(/"/g, "&quot;")
-                .replace(/'/g, "&#039;");
+        function setCloudStatus(state, text) {
+            cloudStatusText.textContent = text;
+            cloudStatusBox.className = "flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold border ";
+            cloudStatusDot.className = "w-2.5 h-2.5 rounded-full ";
+            if (state === "connected") {
+                cloudStatusBox.className += "bg-emerald-950/80 border-emerald-500/40 text-emerald-300";
+                cloudStatusDot.className += "bg-emerald-400";
+            } else if (state === "error") {
+                cloudStatusBox.className += "bg-rose-950/80 border-rose-500/40 text-rose-300";
+                cloudStatusDot.className += "bg-rose-400";
+            } else {
+                cloudStatusBox.className += "bg-slate-800/90 border-slate-700 text-slate-300";
+                cloudStatusDot.className += "bg-amber-400 animate-pulse";
+            }
+        }
+
+        function sanitizeTitle(rawTitle) {
+            const cleaned = String(rawTitle || "").trim();
+            if (!cleaned || cleaned === "דמות מסתורית" || cleaned === "ללא כותרת") {
+                return "";
+            }
+            return cleaned;
         }
 
         function normalizeText(value) {
             return String(value || "")
                 .trim()
                 .toLowerCase()
-                .replace(/["'״׳.,!?-]/g, "")
+                .replace(/["'׳״\-_.!?]/g, "")
                 .replace(/\s+/g, " ");
         }
 
         function isGuessMatch(guessText, answerTitle) {
             const g = normalizeText(guessText);
-            const a = normalizeText(answerTitle);
-            if (!g || !a || a === "ללא כותרת" || a === "דמות מסתורית") return false;
-            if (g === a) return true;
-            if (g.length >= 2 && a.includes(g)) return true;
-            if (a.length >= 2 && g.includes(a)) return true;
-            return false;
+            const a = normalizeText(sanitizeTitle(answerTitle));
+            if (!g || !a) return false;
+            return g === a || (g.length >= 2 && a.includes(g)) || (a.length >= 2 && g.includes(a));
         }
 
-        function cleanPhotoTitle(rawTitle) {
-            const t = String(rawTitle || "").trim();
-            if (!t || t === "דמות מסתורית") return "";
-            return t;
-        }
-
-        // שעון חול של 5 דקות
-        function formatTime(secs) {
-            const m = Math.floor(Math.max(0, secs) / 60);
-            const s = Math.max(0, secs) % 60;
-            return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+        function formatSeconds(total) {
+            const mins = Math.floor(total / 60);
+            const secs = total % 60;
+            return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
         }
 
         function resetRoundTimer() {
-            remainingSeconds = ROUND_SECONDS;
+            secondsLeft = ROUND_SECONDS;
             timerPaused = false;
             btnTimerToggle.textContent = "השהה";
             hourglassSvg.classList.add("hourglass-running");
-            timerDisplay.textContent = formatTime(remainingSeconds);
+            timerDisplay.textContent = formatSeconds(secondsLeft);
         }
 
         function startTimerLoop() {
             if (timerInterval) clearInterval(timerInterval);
             timerInterval = setInterval(() => {
-                if (timerPaused || photos.length === 0) return;
-                if (remainingSeconds > 0) {
-                    remainingSeconds -= 1;
-                    timerDisplay.textContent = formatTime(remainingSeconds);
+                if (timerPaused || !photos.length) return;
+                if (secondsLeft > 0) {
+                    secondsLeft -= 1;
+                    timerDisplay.textContent = formatSeconds(secondsLeft);
                 } else {
                     hourglassSvg.classList.remove("hourglass-running");
                 }
@@ -423,14 +407,14 @@
             btnTimerToggle.textContent = timerPaused ? "המשך" : "השהה";
             if (timerPaused) {
                 hourglassSvg.classList.remove("hourglass-running");
-            } else if (remainingSeconds > 0) {
+            } else if (secondsLeft > 0) {
                 hourglassSvg.classList.add("hourglass-running");
             }
         });
 
-        // רינדור הבמה המרכזית
         function renderStage() {
             if (!photos.length) {
+                activeIndex = 0;
                 slideCounter.textContent = "0 / 0";
                 emptyStage.classList.remove("hidden");
                 activePhoto.classList.add("hidden");
@@ -440,66 +424,66 @@
                 return;
             }
 
-            if (activeIndex >= photos.length) activeIndex = 0;
-            if (activeIndex < 0) activeIndex = photos.length - 1;
+            if (activeIndex >= photos.length) activeIndex = photos.length - 1;
+            if (activeIndex < 0) activeIndex = 0;
 
             const current = photos[activeIndex];
             slideCounter.textContent = `${activeIndex + 1} / ${photos.length}`;
-
             emptyStage.classList.add("hidden");
             activePhoto.src = current.imageData || "";
             activePhoto.classList.remove("hidden");
             navControls.classList.remove("hidden");
             guessBox.classList.remove("hidden");
 
-            const title = cleanPhotoTitle(current.title);
-            if ((isAdmin || revealAnswer) && title) {
-                activeCaption.textContent = title;
+            const cleanTitle = sanitizeTitle(current.title);
+            if ((isAdmin || revealAnswer) && cleanTitle) {
+                activeCaption.textContent = cleanTitle;
                 activeCaption.classList.remove("hidden");
             } else {
+                activeCaption.textContent = "";
                 activeCaption.classList.add("hidden");
             }
 
-            const currentRoundCount = guesses.filter((g) => g.photoId === current.id).length;
-            roundGuessesCount.textContent = `${currentRoundCount} ניחושים לתמונה זו`;
+            const currentPhotoGuesses = guesses.filter((g) => g.photoId === current.id);
+            roundGuessesCount.textContent = `${currentPhotoGuesses.length} ניחושים לתמונה זו`;
         }
 
-        // רינדור טבלת דירוג המשתתפים
         function renderLeaderboard() {
-            const photoMap = new Map(photos.map((p) => [p.id, cleanPhotoTitle(p.title)]));
-            const playerStats = new Map();
+            const photoMap = new Map(photos.map((p) => [p.id, p]));
+            const scoresByPlayer = new Map();
 
-            guesses.forEach((entry) => {
-                const rawName = String(entry.playerName || "").trim();
-                if (!rawName) return;
+            for (const item of guesses) {
+                const rawName = String(item.playerName || "").trim();
+                if (!rawName) continue;
                 const key = normalizeText(rawName);
-                if (!playerStats.has(key)) {
-                    playerStats.set(key, {
+                if (!scoresByPlayer.has(key)) {
+                    scoresByPlayer.set(key, {
                         name: rawName,
                         hits: 0,
-                        points: 0,
-                        totalGuesses: 0
+                        points: 0
                     });
                 }
-                const stat = playerStats.get(key);
-                stat.totalGuesses += 1;
-                const answer = photoMap.get(entry.photoId) || "";
-                const matched = Boolean(entry.isCorrect) || isGuessMatch(entry.guess, answer);
-                if (matched) {
-                    stat.hits += 1;
-                    stat.points += 10;
-                }
-            });
+                const entry = scoresByPlayer.get(key);
+                const targetPhoto = photoMap.get(item.photoId);
+                const matched = targetPhoto
+                    ? isGuessMatch(item.guess, targetPhoto.title)
+                    : Boolean(item.isCorrect);
 
-            const sorted = Array.from(playerStats.values()).sort((a, b) => {
+                if (matched) {
+                    entry.hits += 1;
+                    entry.points += 10;
+                }
+            }
+
+            const ranking = Array.from(scoresByPlayer.values()).sort((a, b) => {
                 if (b.points !== a.points) return b.points - a.points;
                 if (b.hits !== a.hits) return b.hits - a.hits;
                 return a.name.localeCompare(b.name, "he");
             });
 
-            playersCountBadge.textContent = `${sorted.length} משתתפים`;
+            playersCountBadge.textContent = `${ranking.length} משתתפים`;
 
-            if (!sorted.length) {
+            if (!ranking.length) {
                 leaderboardBody.innerHTML = `
                     <tr>
                         <td colspan="4" class="py-6 px-4 text-center text-slate-500 text-sm">
@@ -510,57 +494,73 @@
                 return;
             }
 
-            leaderboardBody.innerHTML = sorted
+            leaderboardBody.innerHTML = ranking
                 .map((player, idx) => {
                     const rankBadge =
                         idx === 0
-                            ? "🥇"
+                            ? "bg-amber-400 text-slate-950"
                             : idx === 1
-                            ? "🥈"
+                            ? "bg-slate-300 text-slate-950"
                             : idx === 2
-                            ? "🥉"
-                            : String(idx + 1);
+                            ? "bg-amber-700 text-white"
+                            : "bg-slate-800 text-slate-300";
+
                     return `
                         <tr class="hover:bg-slate-900/70 transition">
-                            <td class="py-3 px-4 font-bold text-amber-300">${rankBadge}</td>
-                            <td class="py-3 px-4 font-semibold text-slate-100">${escapeHtml(player.name)}</td>
-                            <td class="py-3 px-4 text-center text-slate-300">${player.hits}</td>
-                            <td class="py-3 px-4 text-left font-extrabold text-amber-400">${player.points}</td>
+                            <td class="py-3 px-4">
+                                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-extrabold ${rankBadge}">
+                                    ${idx + 1}
+                                </span>
+                            </td>
+                            <td class="py-3 px-4 font-bold text-slate-100">${escapeHtml(player.name)}</td>
+                            <td class="py-3 px-4 text-center text-slate-300 font-semibold">${player.hits}</td>
+                            <td class="py-3 px-4 text-left font-extrabold text-amber-300">${player.points} נק׳</td>
                         </tr>
                     `;
                 })
                 .join("");
         }
 
-        // רינדור גלריית המנהל
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
         function renderGallery() {
             galleryCount.textContent = String(photos.length);
             if (!photos.length) {
-                galleryGrid.innerHTML = `<p class="col-span-full text-xs text-slate-500 py-4 text-center">אין תמונות בגלריה.</p>`;
+                galleryGrid.innerHTML = `<p class="col-span-full text-center text-xs text-slate-500 py-4">אין תמונות להצגה.</p>`;
                 return;
             }
 
             galleryGrid.innerHTML = photos
-                .map((item, idx) => {
+                .map((photo, idx) => {
                     const isSelected = idx === activeIndex;
-                    const title = cleanPhotoTitle(item.title) || "ללא שם";
+                    const cleanTitle = sanitizeTitle(photo.title) || `תמונה ${idx + 1}`;
                     return `
-                        <div class="group relative rounded-xl overflow-hidden border ${isSelected ? "border-amber-400 ring-2 ring-amber-400/40" : "border-slate-800"} bg-slate-950">
-                            <button type="button" data-select-idx="${idx}" class="block w-full text-right">
-                                <img src="${escapeHtml(item.imageData)}" alt="${escapeHtml(title)}" class="w-full h-24 object-cover" />
-                                <div class="p-2 text-xs font-semibold text-slate-200 truncate">${escapeHtml(title)}</div>
-                            </button>
-                            <button type="button" data-delete-id="${escapeHtml(item.id)}" title="מחק תמונה" class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold">
-                                ✕
-                            </button>
+                        <div data-idx="${idx}" class="group relative cursor-pointer rounded-xl overflow-hidden border ${
+                            isSelected ? "border-amber-400 ring-2 ring-amber-400/40" : "border-slate-800"
+                        } bg-slate-950">
+                            <img src="${photo.imageData || ""}" alt="${escapeHtml(cleanTitle)}" class="w-full h-24 object-cover" />
+                            <div class="p-2 flex items-center justify-between gap-1 bg-slate-900/95">
+                                <span class="text-xs font-semibold text-slate-200 truncate">${escapeHtml(cleanTitle)}</span>
+                                <button type="button" data-delete-id="${photo.id}" class="text-xs px-2 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white transition">
+                                    מחק
+                                </button>
+                            </div>
                         </div>
                     `;
                 })
                 .join("");
 
-            galleryGrid.querySelectorAll("[data-select-idx]").forEach((btn) => {
-                btn.addEventListener("click", () => {
-                    activeIndex = Number(btn.getAttribute("data-select-idx")) || 0;
+            galleryGrid.querySelectorAll("[data-idx]").forEach((card) => {
+                card.addEventListener("click", (e) => {
+                    if (e.target.closest("[data-delete-id]")) return;
+                    activeIndex = Number(card.getAttribute("data-idx")) || 0;
                     revealAnswer = false;
                     btnToggleReveal.textContent = "חשוף תשובה לכולם";
                     resetRoundTimer();
@@ -575,14 +575,92 @@
                     const photoId = btn.getAttribute("data-delete-id");
                     if (!photoId) return;
                     try {
-                        await ensureCloudReady();
-                        await deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", photoId));
+                        if (cloudEnabled) {
+                            await ensureCloudReady();
+                            await deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", photoId));
+                        } else {
+                            photos = photos.filter((p) => p.id !== photoId);
+                            saveLocalState();
+                            renderStage();
+                            renderLeaderboard();
+                            renderGallery();
+                        }
                         showToast("התמונה נמחקה.");
                     } catch (err) {
                         showToast("שגיאה במחיקת התמונה.");
                     }
                 });
             });
+        }
+
+        function saveLocalState() {
+            try {
+                localStorage.setItem(LOCAL_PHOTOS_KEY, JSON.stringify(photos));
+                localStorage.setItem(LOCAL_GUESSES_KEY, JSON.stringify(guesses));
+            } catch (err) {
+                // התעלמות משגיאת אחסון מקומי
+            }
+        }
+
+        function loadLocalState() {
+            try {
+                const rawPhotos = localStorage.getItem(LOCAL_PHOTOS_KEY);
+                const rawGuesses = localStorage.getItem(LOCAL_GUESSES_KEY);
+                photos = rawPhotos ? JSON.parse(rawPhotos) : [];
+                guesses = rawGuesses ? JSON.parse(rawGuesses) : [];
+            } catch (err) {
+                photos = [];
+                guesses = [];
+            }
+        }
+
+        function compressImageFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const maxSide = 960;
+                        let width = img.width;
+                        let height = img.height;
+                        if (width > maxSide || height > maxSide) {
+                            if (width > height) {
+                                height = Math.round((height * maxSide) / width);
+                                width = maxSide;
+                            } else {
+                                width = Math.round((width * maxSide) / height);
+                                height = maxSide;
+                            }
+                        }
+                        const canvas = document.createElement("canvas");
+                        canvas.width = width;
+                        canvas.height = height;
+                        const ctx = canvas.getContext("2d");
+                        ctx.drawImage(img, 0, 0, width, height);
+                        resolve(canvas.toDataURL("image/jpeg", 0.8));
+                    };
+                    img.onerror = reject;
+                    img.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function ensureCloudReady() {
+            if (!auth) return false;
+            if (currentUser || auth.currentUser) {
+                currentUser = auth.currentUser || currentUser;
+                return true;
+            }
+            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                currentUser = cred.user;
+                return true;
+            }
+            const cred = await signInAnonymously(auth);
+            currentUser = cred.user;
+            return true;
         }
 
         // ניווט בין תמונות
@@ -606,42 +684,18 @@
             renderGallery();
         });
 
-        // דחיסת תמונה לפני שמירה בענן
-        function compressImageFile(file) {
-            return new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => {
-                    const img = new Image();
-                    img.onload = () => {
-                        const maxSide = 900;
-                        let { width, height } = img;
-                        if (width > maxSide || height > maxSide) {
-                            if (width > height) {
-                                height = Math.round((height * maxSide) / width);
-                                width = maxSide;
-                            } else {
-                                width = Math.round((width * maxSide) / height);
-                                height = maxSide;
-                            }
-                        }
-                        const canvas = document.createElement("canvas");
-                        canvas.width = width;
-                        canvas.height = height;
-                        const ctx = canvas.getContext("2d");
-                        ctx.drawImage(img, 0, 0, width, height);
-                        resolve(canvas.toDataURL("image/jpeg", 0.78));
-                    };
-                    img.onerror = reject;
-                    img.src = reader.result;
-                };
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-            });
-        }
+        // חשיפת תשובה
+        btnToggleReveal.addEventListener("click", () => {
+            revealAnswer = !revealAnswer;
+            btnToggleReveal.textContent = revealAnswer ? "הסתר תשובה" : "חשוף תשובה לכולם";
+            renderStage();
+        });
 
-        photoInput.addEventListener("change", () => {
-            selectedFile = photoInput.files && photoInput.files[0] ? photoInput.files[0] : null;
-            fileLabel.textContent = selectedFile ? selectedFile.name : "בחר תמונה מהמכשיר";
+        // בחירת קובץ והעלאה
+        photoInput.addEventListener("change", (e) => {
+            const file = e.target.files && e.target.files[0];
+            selectedFile = file || null;
+            fileLabel.textContent = file ? file.name : "בחר תמונה מהמכשיר";
         });
 
         btnUpload.addEventListener("click", async () => {
@@ -652,21 +706,34 @@
             btnUpload.disabled = true;
             btnUpload.textContent = "מעלה...";
             try {
-                await ensureCloudReady();
                 const compressedData = await compressImageFile(selectedFile);
                 const titleValue = String(photoTitle.value || "").trim();
-                await addDoc(collection(db, "artifacts", appId, "public", "data", "photos"), {
-                    title: titleValue,
-                    imageData: compressedData,
-                    createdAt: Date.now()
-                });
+                if (cloudEnabled) {
+                    await ensureCloudReady();
+                    await addDoc(collection(db, "artifacts", appId, "public", "data", "photos"), {
+                        title: titleValue,
+                        imageData: compressedData,
+                        createdAt: Date.now()
+                    });
+                } else {
+                    photos.push({
+                        id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                        title: titleValue,
+                        imageData: compressedData,
+                        createdAt: Date.now()
+                    });
+                    saveLocalState();
+                    renderStage();
+                    renderLeaderboard();
+                    renderGallery();
+                }
                 selectedFile = null;
                 photoInput.value = "";
                 photoTitle.value = "";
                 fileLabel.textContent = "בחר תמונה מהמכשיר";
                 showToast("התמונה הועלתה בהצלחה!");
             } catch (err) {
-                showToast("שגיאה בהעלאת התמונה לענן.");
+                showToast("שגיאה בהעלאת התמונה.");
             } finally {
                 btnUpload.disabled = false;
                 btnUpload.textContent = "העלה תמונה";
@@ -702,77 +769,63 @@
 
             btnSubmitGuess.disabled = true;
             try {
-                await ensureCloudReady();
-                await setDoc(doc(db, "artifacts", appId, "public", "data", "guesses", docKey), {
-                    photoId: currentPhoto.id,
-                    playerName,
-                    guess: guessText,
-                    isCorrect,
-                    updatedAt: Date.now()
-                });
+                if (cloudEnabled) {
+                    await ensureCloudReady();
+                    await setDoc(doc(db, "artifacts", appId, "public", "data", "guesses", docKey), {
+                        photoId: currentPhoto.id,
+                        playerName,
+                        guess: guessText,
+                        isCorrect,
+                        updatedAt: Date.now()
+                    });
+                } else {
+                    const existingIdx = guesses.findIndex((g) => g.id === docKey);
+                    const entry = {
+                        id: docKey,
+                        photoId: currentPhoto.id,
+                        playerName,
+                        guess: guessText,
+                        isCorrect,
+                        updatedAt: Date.now()
+                    };
+                    if (existingIdx >= 0) {
+                        guesses[existingIdx] = entry;
+                    } else {
+                        guesses.push(entry);
+                    }
+                    saveLocalState();
+                    renderStage();
+                    renderLeaderboard();
+                }
                 playerGuessInput.value = "";
                 guessFeedback.textContent = `הניחוש של ${playerName} נקלט בהצלחה!`;
                 showToast("הניחוש נשלח!");
             } catch (err) {
-                showToast("שגיאה בשליחת הניחוש לענן.");
+                showToast("שגיאה בשליחת הניחוש.");
             } finally {
                 btnSubmitGuess.disabled = false;
             }
         });
 
-        // כפתורי מנהל
-        btnAdminOpen.addEventListener("click", () => {
-            adminError.classList.add("hidden");
-            adminCodeInput.value = "";
-            adminModal.classList.remove("hidden");
-            adminCodeInput.focus();
+        playerGuessInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") btnSubmitGuess.click();
         });
 
-        btnAdminCancel.addEventListener("click", () => {
-            adminModal.classList.add("hidden");
-        });
-
-        function confirmAdminLogin() {
-            if (String(adminCodeInput.value || "").trim() === ADMIN_PIN) {
-                isAdmin = true;
-                adminModal.classList.add("hidden");
-                adminSection.classList.remove("hidden");
-                btnAdminOpen.classList.add("hidden");
-                btnAdminLogout.classList.remove("hidden");
-                renderStage();
-                renderGallery();
-                showToast("מצב מנהל הופעל.");
-            } else {
-                adminError.classList.remove("hidden");
-            }
-        }
-
-        btnAdminConfirm.addEventListener("click", confirmAdminLogin);
-        adminCodeInput.addEventListener("keydown", (e) => {
-            if (e.key === "Enter") confirmAdminLogin();
-        });
-
-        btnAdminLogout.addEventListener("click", () => {
-            isAdmin = false;
-            adminSection.classList.add("hidden");
-            btnAdminLogout.classList.add("hidden");
-            btnAdminOpen.classList.remove("hidden");
-            renderStage();
-        });
-
-        btnToggleReveal.addEventListener("click", () => {
-            revealAnswer = !revealAnswer;
-            btnToggleReveal.textContent = revealAnswer ? "הסתר תשובה" : "חשוף תשובה לכולם";
-            renderStage();
-        });
-
+        // איפוס דירוג ומחיקת תמונות
         btnClearGuesses.addEventListener("click", async () => {
             if (!guesses.length) return;
             try {
-                await ensureCloudReady();
-                await Promise.all(
-                    guesses.map((g) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "guesses", g.id)))
-                );
+                if (cloudEnabled) {
+                    await ensureCloudReady();
+                    await Promise.all(
+                        guesses.map((g) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "guesses", g.id)))
+                    );
+                } else {
+                    guesses = [];
+                    saveLocalState();
+                    renderStage();
+                    renderLeaderboard();
+                }
                 showToast("הדירוג אופס.");
             } catch (err) {
                 showToast("שגיאה באיפוס הדירוג.");
@@ -782,10 +835,18 @@
         btnClearPhotos.addEventListener("click", async () => {
             if (!photos.length) return;
             try {
-                await ensureCloudReady();
-                await Promise.all(
-                    photos.map((p) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", p.id)))
-                );
+                if (cloudEnabled) {
+                    await ensureCloudReady();
+                    await Promise.all(
+                        photos.map((p) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", p.id)))
+                    );
+                } else {
+                    photos = [];
+                    saveLocalState();
+                    renderStage();
+                    renderLeaderboard();
+                    renderGallery();
+                }
                 activeIndex = 0;
                 showToast("כל התמונות נמחקו.");
             } catch (err) {
@@ -793,19 +854,61 @@
             }
         });
 
+        // ניהול כניסת ויציאת מנהל
+        function setAdminMode(enabled) {
+            isAdmin = enabled;
+            if (enabled) {
+                adminSection.classList.remove("hidden");
+                btnAdminLogout.classList.remove("hidden");
+                btnAdminOpen.classList.add("hidden");
+            } else {
+                adminSection.classList.add("hidden");
+                btnAdminLogout.classList.add("hidden");
+                btnAdminOpen.classList.remove("hidden");
+            }
+            renderStage();
+            renderGallery();
+        }
+
+        btnAdminOpen.addEventListener("click", () => {
+            adminError.classList.add("hidden");
+            adminCodeInput.value = "";
+            adminModal.classList.remove("hidden");
+            setTimeout(() => adminCodeInput.focus(), 50);
+        });
+
+        btnAdminCancel.addEventListener("click", () => {
+            adminModal.classList.add("hidden");
+        });
+
+        btnAdminConfirm.addEventListener("click", () => {
+            if (adminCodeInput.value.trim() === ADMIN_PIN) {
+                adminModal.classList.add("hidden");
+                setAdminMode(true);
+                showToast("מצב מנהל הופעל.");
+            } else {
+                adminError.classList.remove("hidden");
+            }
+        });
+
+        adminCodeInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") btnAdminConfirm.click();
+        });
+
+        btnAdminLogout.addEventListener("click", () => {
+            setAdminMode(false);
+            showToast("יצאת ממצב מנהל.");
+        });
+
         // שיתוף וקוד QR
         function setupShareQr() {
-            const url = window.location.href;
-            shareUrlInput.value = url;
-            qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(url)}`;
-            qrImage.onerror = () => {
-                qrImage.src = "https://placehold.co/180x180/ffffff/0f172a?text=QR";
-            };
+            const currentUrl = window.location.href;
+            shareUrlInput.value = currentUrl;
+            qrImage.src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(currentUrl)}`;
         }
 
         btnCopyUrl.addEventListener("click", () => {
             shareUrlInput.select();
-            shareUrlInput.setSelectionRange(0, 99999);
             try {
                 document.execCommand("copy");
                 showToast("הקישור הועתק!");
@@ -813,23 +916,6 @@
                 showToast("לא ניתן להעתיק אוטומטית.");
             }
         });
-
-        // אימות והאזנה בזמן אמת מול Firestore
-        async function ensureCloudReady() {
-            if (!auth || !db) throw new Error("Firebase not initialized");
-            if (auth.currentUser) {
-                currentUser = auth.currentUser;
-                return currentUser;
-            }
-            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-                const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                currentUser = cred.user;
-                return currentUser;
-            }
-            const cred = await signInAnonymously(auth);
-            currentUser = cred.user;
-            return currentUser;
-        }
 
         function attachRealtimeListeners() {
             if (listenersStarted || !db) return;
@@ -842,13 +928,15 @@
                     const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
                     list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
                     photos = list;
+                    cloudEnabled = true;
                     setCloudStatus("connected", "מחובר לענן");
                     renderStage();
                     renderLeaderboard();
                     renderGallery();
                 },
-                (err) => {
-                    setCloudStatus("error", "שגיאת סנכרון בענן");
+                () => {
+                    cloudEnabled = false;
+                    setCloudStatus("error", "אין הרשאת ענן (מצב מקומי)");
                 }
             );
 
@@ -860,8 +948,8 @@
                     renderStage();
                     renderLeaderboard();
                 },
-                (err) => {
-                    setCloudStatus("error", "שגיאת הרשאות ניחושים");
+                () => {
+                    setCloudStatus("error", "שגיאת סנכרון ניחושים");
                 }
             );
         }
@@ -869,9 +957,20 @@
         // אתחול האפליקציה
         async function initApp() {
             setupShareQr();
+            loadLocalState();
             renderStage();
             renderLeaderboard();
+            renderGallery();
             startTimerLoop();
+
+            window.addEventListener("storage", () => {
+                if (!cloudEnabled) {
+                    loadLocalState();
+                    renderStage();
+                    renderLeaderboard();
+                    renderGallery();
+                }
+            });
 
             try {
                 let config = null;
@@ -883,8 +982,12 @@
                     config = typeof window.__firebase_config === "string"
                         ? JSON.parse(window.__firebase_config)
                         : window.__firebase_config;
-                } else {
-                    config = DEFAULT_FIREBASE_CONFIG;
+                }
+
+                if (!config || !config.apiKey) {
+                    cloudEnabled = false;
+                    setCloudStatus("connected", "מוכן לעבודה (מצב מקומי)");
+                    return;
                 }
 
                 const app = initializeApp(config);
@@ -894,6 +997,7 @@
                 onAuthStateChanged(auth, (user) => {
                     if (user) {
                         currentUser = user;
+                        cloudEnabled = true;
                         setCloudStatus("connected", "מחובר לענן");
                         attachRealtimeListeners();
                     }
@@ -901,7 +1005,8 @@
 
                 await ensureCloudReady();
             } catch (err) {
-                setCloudStatus("error", "תקלה בחיבור לענן");
+                cloudEnabled = false;
+                setCloudStatus("connected", "מוכן לעבודה (מצב מקומי)");
             }
         }
 
