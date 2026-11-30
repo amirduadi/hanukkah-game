@@ -187,20 +187,6 @@
                 <span>לחץ על תמונה להצגה מיידית</span>
             </div>
             <div id="gallery-grid" class="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3"></div>
-
-            <!-- הגדרת חיבור לענן (Firebase) -->
-            <div class="mt-6 pt-5 border-t border-slate-800">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <h3 class="text-sm font-bold text-amber-300">הגדרות סנכרון ענן (Firebase)</h3>
-                    <span class="text-xs text-slate-400">הדבק כאן את אובייקט ה-firebaseConfig של פרויקט hanoka-5011a לסנכרון בין כל המשתתפים</span>
-                </div>
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input id="firebase-config-input" type="text" dir="ltr" placeholder='{"apiKey":"...","authDomain":"hanoka-5011a.firebaseapp.com","projectId":"hanoka-5011a",...}' class="flex-1 px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 text-xs font-mono focus:outline-none focus:border-amber-400" />
-                    <button id="btn-save-firebase" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition shrink-0">
-                        שמור והתחבר לענן
-                    </button>
-                </div>
-            </div>
         </section>
 
         <!-- כרטיס שיתוף לנייד בתחתית -->
@@ -264,16 +250,11 @@
 
         const ADMIN_PIN = "7575";
         const ROUND_SECONDS = 300; // 5 דקות לכל תמונה
-        const appId = typeof __app_id !== "undefined" && __app_id ? __app_id : "hanukkah-2026";
-        const LOCAL_PHOTOS_KEY = `hanukkah_photos_${appId}`;
-        const LOCAL_GUESSES_KEY = `hanukkah_guesses_${appId}`;
+        const appId = typeof __app_id !== "undefined" ? __app_id : "default-app-id";
 
-        // מצב האפליקציה
         let db = null;
         let auth = null;
         let currentUser = null;
-        let cloudEnabled = false;
-        let listenersStarted = false;
         let photos = [];
         let guesses = [];
         let activeIndex = 0;
@@ -327,21 +308,11 @@
         const btnUpload = document.getElementById("btn-upload");
         const galleryCount = document.getElementById("gallery-count");
         const galleryGrid = document.getElementById("gallery-grid");
-        const firebaseConfigInput = document.getElementById("firebase-config-input");
-        const btnSaveFirebase = document.getElementById("btn-save-firebase");
 
         const shareUrlInput = document.getElementById("share-url");
         const btnCopyUrl = document.getElementById("btn-copy-url");
         const qrImage = document.getElementById("qr-image");
         const toastEl = document.getElementById("toast");
-
-        // טעינת שם שחקן שמור מהמכשיר
-        try {
-            const savedName = localStorage.getItem("hanukkah_player_name");
-            if (savedName) playerNameInput.value = savedName;
-        } catch (err) {
-            // התעלמות משגיאת אחסון מקומי
-        }
 
         function showToast(message) {
             toastEl.textContent = message;
@@ -589,45 +560,15 @@
                 btn.addEventListener("click", async (e) => {
                     e.stopPropagation();
                     const photoId = btn.getAttribute("data-delete-id");
-                    if (!photoId) return;
+                    if (!photoId || !db || !currentUser) return;
                     try {
-                        if (cloudEnabled) {
-                            await ensureCloudReady();
-                            await deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", photoId));
-                        } else {
-                            photos = photos.filter((p) => p.id !== photoId);
-                            saveLocalState();
-                            renderStage();
-                            renderLeaderboard();
-                            renderGallery();
-                        }
+                        await deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", photoId));
                         showToast("התמונה נמחקה.");
                     } catch (err) {
                         showToast("שגיאה במחיקת התמונה.");
                     }
                 });
             });
-        }
-
-        function saveLocalState() {
-            try {
-                localStorage.setItem(LOCAL_PHOTOS_KEY, JSON.stringify(photos));
-                localStorage.setItem(LOCAL_GUESSES_KEY, JSON.stringify(guesses));
-            } catch (err) {
-                // התעלמות משגיאת אחסון מקומי
-            }
-        }
-
-        function loadLocalState() {
-            try {
-                const rawPhotos = localStorage.getItem(LOCAL_PHOTOS_KEY);
-                const rawGuesses = localStorage.getItem(LOCAL_GUESSES_KEY);
-                photos = rawPhotos ? JSON.parse(rawPhotos) : [];
-                guesses = rawGuesses ? JSON.parse(rawGuesses) : [];
-            } catch (err) {
-                photos = [];
-                guesses = [];
-            }
         }
 
         function compressImageFile(file) {
@@ -661,22 +602,6 @@
                 reader.onerror = reject;
                 reader.readAsDataURL(file);
             });
-        }
-
-        async function ensureCloudReady() {
-            if (!auth) return false;
-            if (currentUser || auth.currentUser) {
-                currentUser = auth.currentUser || currentUser;
-                return true;
-            }
-            if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-                const cred = await signInWithCustomToken(auth, __initial_auth_token);
-                currentUser = cred.user;
-                return true;
-            }
-            const cred = await signInAnonymously(auth);
-            currentUser = cred.user;
-            return true;
         }
 
         // ניווט בין תמונות
@@ -719,30 +644,20 @@
                 showToast("בחר תמונה להעלאה תחילה.");
                 return;
             }
+            if (!db || !currentUser) {
+                showToast("ממתין לחיבור לענן...");
+                return;
+            }
             btnUpload.disabled = true;
             btnUpload.textContent = "מעלה...";
             try {
                 const compressedData = await compressImageFile(selectedFile);
                 const titleValue = String(photoTitle.value || "").trim();
-                if (cloudEnabled) {
-                    await ensureCloudReady();
-                    await addDoc(collection(db, "artifacts", appId, "public", "data", "photos"), {
-                        title: titleValue,
-                        imageData: compressedData,
-                        createdAt: Date.now()
-                    });
-                } else {
-                    photos.push({
-                        id: `local_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-                        title: titleValue,
-                        imageData: compressedData,
-                        createdAt: Date.now()
-                    });
-                    saveLocalState();
-                    renderStage();
-                    renderLeaderboard();
-                    renderGallery();
-                }
+                await addDoc(collection(db, "artifacts", appId, "public", "data", "photos"), {
+                    title: titleValue,
+                    imageData: compressedData,
+                    createdAt: Date.now()
+                });
                 selectedFile = null;
                 photoInput.value = "";
                 photoTitle.value = "";
@@ -759,6 +674,10 @@
         // שליחת ניחוש
         btnSubmitGuess.addEventListener("click", async () => {
             if (!photos.length) return;
+            if (!db || !currentUser) {
+                showToast("ממתין לחיבור לענן...");
+                return;
+            }
             const playerName = String(playerNameInput.value || "").trim();
             const guessText = String(playerGuessInput.value || "").trim();
 
@@ -773,46 +692,19 @@
                 return;
             }
 
-            try {
-                localStorage.setItem("hanukkah_player_name", playerName);
-            } catch (err) {
-                // התעלמות משגיאת אחסון מקומי
-            }
-
             const currentPhoto = photos[activeIndex];
             const docKey = `${currentPhoto.id}_${normalizeText(playerName).replace(/\s+/g, "_")}`;
             const isCorrect = isGuessMatch(guessText, currentPhoto.title);
 
             btnSubmitGuess.disabled = true;
             try {
-                if (cloudEnabled) {
-                    await ensureCloudReady();
-                    await setDoc(doc(db, "artifacts", appId, "public", "data", "guesses", docKey), {
-                        photoId: currentPhoto.id,
-                        playerName,
-                        guess: guessText,
-                        isCorrect,
-                        updatedAt: Date.now()
-                    });
-                } else {
-                    const existingIdx = guesses.findIndex((g) => g.id === docKey);
-                    const entry = {
-                        id: docKey,
-                        photoId: currentPhoto.id,
-                        playerName,
-                        guess: guessText,
-                        isCorrect,
-                        updatedAt: Date.now()
-                    };
-                    if (existingIdx >= 0) {
-                        guesses[existingIdx] = entry;
-                    } else {
-                        guesses.push(entry);
-                    }
-                    saveLocalState();
-                    renderStage();
-                    renderLeaderboard();
-                }
+                await setDoc(doc(db, "artifacts", appId, "public", "data", "guesses", docKey), {
+                    photoId: currentPhoto.id,
+                    playerName,
+                    guess: guessText,
+                    isCorrect,
+                    updatedAt: Date.now()
+                });
                 playerGuessInput.value = "";
                 guessFeedback.textContent = `הניחוש של ${playerName} נקלט בהצלחה!`;
                 showToast("הניחוש נשלח!");
@@ -829,19 +721,11 @@
 
         // איפוס דירוג ומחיקת תמונות
         btnClearGuesses.addEventListener("click", async () => {
-            if (!guesses.length) return;
+            if (!guesses.length || !db || !currentUser) return;
             try {
-                if (cloudEnabled) {
-                    await ensureCloudReady();
-                    await Promise.all(
-                        guesses.map((g) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "guesses", g.id)))
-                    );
-                } else {
-                    guesses = [];
-                    saveLocalState();
-                    renderStage();
-                    renderLeaderboard();
-                }
+                await Promise.all(
+                    guesses.map((g) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "guesses", g.id)))
+                );
                 showToast("הדירוג אופס.");
             } catch (err) {
                 showToast("שגיאה באיפוס הדירוג.");
@@ -849,20 +733,11 @@
         });
 
         btnClearPhotos.addEventListener("click", async () => {
-            if (!photos.length) return;
+            if (!photos.length || !db || !currentUser) return;
             try {
-                if (cloudEnabled) {
-                    await ensureCloudReady();
-                    await Promise.all(
-                        photos.map((p) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", p.id)))
-                    );
-                } else {
-                    photos = [];
-                    saveLocalState();
-                    renderStage();
-                    renderLeaderboard();
-                    renderGallery();
-                }
+                await Promise.all(
+                    photos.map((p) => deleteDoc(doc(db, "artifacts", appId, "public", "data", "photos", p.id)))
+                );
                 activeIndex = 0;
                 showToast("כל התמונות נמחקו.");
             } catch (err) {
@@ -933,9 +808,8 @@
             }
         });
 
-        function attachRealtimeListeners() {
-            if (listenersStarted || !db) return;
-            listenersStarted = true;
+        function subscribeToFirestore() {
+            if (!db || !currentUser) return;
 
             const photosCol = collection(db, "artifacts", appId, "public", "data", "photos");
             onSnapshot(
@@ -944,15 +818,13 @@
                     const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
                     list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
                     photos = list;
-                    cloudEnabled = true;
                     setCloudStatus("connected", "מחובר לענן");
                     renderStage();
                     renderLeaderboard();
                     renderGallery();
                 },
                 () => {
-                    cloudEnabled = false;
-                    setCloudStatus("error", "אין הרשאת ענן (מצב מקומי)");
+                    setCloudStatus("error", "תקלה בהרשאות ענן");
                 }
             );
 
@@ -965,105 +837,42 @@
                     renderLeaderboard();
                 },
                 () => {
-                    setCloudStatus("error", "שגיאת סנכרון ניחושים");
+                    setCloudStatus("error", "תקלה בסנכרון ניחושים");
                 }
             );
         }
 
-        function parseFirebaseConfigInput(rawText) {
-            const trimmed = String(rawText || "").trim();
-            if (!trimmed) return null;
-            try {
-                return JSON.parse(trimmed);
-            } catch (e) {
-                const start = trimmed.indexOf("{");
-                const end = trimmed.lastIndexOf("}");
-                if (start !== -1 && end > start) {
-                    const objStr = trimmed.slice(start, end + 1);
-                    const jsonReady = objStr
-                        .replace(/(['"])?([a-zA-Z0-9_]+)(['"])?\s*:/g, '"$2":')
-                        .replace(/'/g, '"')
-                        .replace(/,\s*}/g, "}");
-                    return JSON.parse(jsonReady);
-                }
-                return null;
-            }
-        }
-
-        btnSaveFirebase.addEventListener("click", () => {
-            const parsed = parseFirebaseConfigInput(firebaseConfigInput.value);
-            if (!parsed || !parsed.apiKey || !parsed.projectId) {
-                showToast("פורמט הגדרות Firebase לא תקין. ודא שיש apiKey ו-projectId.");
-                return;
-            }
-            try {
-                localStorage.setItem("hanukkah_custom_firebase_config", JSON.stringify(parsed));
-                showToast("הגדרות הענן נשמרו! מתחבר מחדש...");
-                setTimeout(() => window.location.reload(), 600);
-            } catch (err) {
-                showToast("שגיאה בשמירת הגדרות הענן.");
-            }
-        });
-
-        // אתחול האפליקציה
+        // אתחול האפליקציה עם אימות Firebase לפני כל שאילתה
         async function initApp() {
             setupShareQr();
-            loadLocalState();
             renderStage();
             renderLeaderboard();
             renderGallery();
             startTimerLoop();
 
-            window.addEventListener("storage", () => {
-                if (!cloudEnabled) {
-                    loadLocalState();
-                    renderStage();
-                    renderLeaderboard();
-                    renderGallery();
-                }
-            });
-
             try {
-                let config = null;
-                if (typeof __firebase_config !== "undefined" && __firebase_config) {
-                    config = typeof __firebase_config === "string"
-                        ? JSON.parse(__firebase_config)
-                        : __firebase_config;
-                } else if (window.__firebase_config) {
-                    config = typeof window.__firebase_config === "string"
-                        ? JSON.parse(window.__firebase_config)
-                        : window.__firebase_config;
-                } else {
-                    const savedCustom = localStorage.getItem("hanukkah_custom_firebase_config");
-                    if (savedCustom) {
-                        config = JSON.parse(savedCustom);
-                        firebaseConfigInput.value = savedCustom;
-                    }
-                }
-
-                if (!config || !config.apiKey) {
-                    cloudEnabled = false;
-                    setCloudStatus("connected", "מוכן לעבודה (מצב מקומי)");
-                    return;
-                }
-
-                const app = initializeApp(config);
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
                 auth = getAuth(app);
                 db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
 
                 onAuthStateChanged(auth, (user) => {
                     if (user) {
                         currentUser = user;
-                        cloudEnabled = true;
                         setCloudStatus("connected", "מחובר לענן");
-                        attachRealtimeListeners();
+                        subscribeToFirestore();
                     }
                 });
-
-                await ensureCloudReady();
             } catch (err) {
-                cloudEnabled = false;
-                setCloudStatus("error", "שגיאה בהגדרות הענן");
+                setCloudStatus("error", "תקלה בחיבור לענן");
             }
         }
 
