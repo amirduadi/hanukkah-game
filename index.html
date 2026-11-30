@@ -581,17 +581,12 @@
                 currentGuessesListEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-3">טרם נשלחו ניחושים לתמונה זו.</p>';
             } else {
                 currentGuessesListEl.innerHTML = currentGuesses
-                    .map((g) => {
-                        const matched = currentPhoto ? isGuessMatch(g.guessText, getPhotoCharacterName(currentPhoto)) : Boolean(g.isCorrect);
-                        return `
-                            <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
-                                <span class="font-bold text-slate-200 truncate">${escapeHtml(g.playerName)}</span>
-                                <span class="${matched ? 'text-emerald-300 font-bold' : 'text-slate-400'} shrink-0">
-                                    ${matched ? 'ניחש נכון! ✔' : 'נשלח ניחוש 🎲'}
-                                </span>
-                            </div>
-                        `;
-                    })
+                    .map((g) => `
+                        <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+                            <span class="font-bold text-slate-200 truncate">${escapeHtml(g.playerName)}</span>
+                            <span class="text-slate-400 shrink-0">הגיש ניחוש ✔</span>
+                        </div>
+                    `)
                     .join('');
             }
         }
@@ -869,9 +864,7 @@
                     createdAt: Date.now()
                 });
                 playerGuessInput.value = '';
-                guessFeedbackEl.textContent = matched
-                    ? 'כל הכבוד! ניחוש מדויק (+10 נק׳)!'
-                    : 'הניחוש האחד שלך לתמונה זו נקלט (0 נק׳).';
+                guessFeedbackEl.textContent = 'הניחוש שלך לתמונה זו נקלט בהצלחה!';
             } catch (err) {
                 guessFeedbackEl.textContent = `שגיאה בשליחת ניחוש: ${err.code || ''} ${err.message || ''}`;
             } finally {
