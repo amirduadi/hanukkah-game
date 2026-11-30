@@ -91,8 +91,8 @@
             </div>
 
             <div>
-                <label for="photo-title-input" class="block text-xs font-bold text-slate-300 mb-1.5">כותרת / שם התמונה (למשל: דני)</label>
-                <input type="text" id="photo-title-input" placeholder="למשל: דני" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
+                <label for="photo-title-input" class="block text-xs font-bold text-slate-300 mb-1.5">שם הדמות בתמונה (חובה לבדיקת הניחושים, למשל: דני)</label>
+                <input type="text" id="photo-title-input" placeholder="הקלד את שם הדמות שבתמונה (למשל: דני)" class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500">
             </div>
 
             <button type="button" id="btn-upload-photo" class="w-full py-3 rounded-xl font-black text-sm bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white transition">
@@ -231,6 +231,7 @@
             collection,
             getDocs,
             addDoc,
+            updateDoc,
             deleteDoc,
             doc,
             onSnapshot
@@ -347,17 +348,27 @@
         function normalizeText(str) {
             return String(str || '')
                 .replace(/דמות מסתורית/g, '')
+                .replace(/ללא כותרת/g, '')
                 .replace(/[\"'׳״.,!?()-]/g, ' ')
                 .replace(/\s+/g, ' ')
                 .trim()
                 .toLowerCase();
         }
 
+        function getPhotoCharacterName(item) {
+            if (!item) return '';
+            const raw = item.title || item.name || item.characterName || '';
+            return String(raw)
+                .replace(/דמות מסתורית/g, '')
+                .replace(/ללא כותרת/g, '')
+                .trim();
+        }
+
         // בדיקת התאמה מלאה של הניחוש לשם הדמות (רק פגיעה מדויקת מזכה בניקוד)
         function isGuessMatch(guessText, photoTitle) {
             const g = normalizeText(guessText);
             const t = normalizeText(photoTitle);
-            if (!g || !t || t === 'ללא כותרת') return false;
+            if (!g || !t) return false;
             return g === t;
         }
 
@@ -440,12 +451,30 @@
             const item = photos[activeIndex];
             counterEl.textContent = `${activeIndex + 1} / ${photos.length}`;
 
-            const rawTitle = (item.title || '').replace(/דמות מסתורית/g, '').trim();
+            const rawTitle = getPhotoCharacterName(item);
             const safeTitle = escapeHtml(rawTitle);
             stageEl.innerHTML = `
                 <img src="${item.imageUrl}" alt="${safeTitle || 'תמונה'}" class="max-h-[400px] sm:max-h-[500px] w-auto max-w-full rounded-xl object-contain shadow-lg">
-                ${isAdmin && safeTitle ? `<div class="mt-3 text-lg font-black text-white">${safeTitle}</div>` : ''}
+                ${isAdmin ? `
+                    <div class="mt-3 w-full max-w-md flex flex-wrap items-center justify-center gap-2 bg-slate-900/90 border border-amber-500/30 rounded-xl p-2.5">
+                        <span class="text-xs font-bold text-amber-300">שם הדמות (מוסתר מהמשתתפים):</span>
+                        <input type="text" id="active-photo-name-edit" value="${safeTitle}" placeholder="הזן שם דמות לסנכרון..." class="flex-1 min-w-[140px] bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-amber-500">
+                        <button type="button" id="btn-save-active-name" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white">
+                            שמור שם
+                        </button>
+                    </div>
+                ` : ''}
             `;
+            if (isAdmin) {
+                const editInput = document.getElementById('active-photo-name-edit');
+                const saveBtn = document.getElementById('btn-save-active-name');
+                if (saveBtn && editInput) {
+                    saveBtn.addEventListener('click', () => handleUpdatePhotoName(item.id, editInput.value));
+                    editInput.addEventListener('keydown', (e) => {
+                        if (e.key === 'Enter') handleUpdatePhotoName(item.id, editInput.value);
+                    });
+                }
+            }
             updateHourglassDisplay();
             renderGuessesAndLeaderboard();
         }
@@ -478,7 +507,7 @@
                 if (deviceAttemptKey) attemptedPhotoByDevice.add(deviceAttemptKey);
 
                 const photoObj = photoMap.get(g.photoId);
-                const matched = photoObj ? isGuessMatch(g.guessText, photoObj.title) : Boolean(g.isCorrect);
+                const matched = photoObj ? isGuessMatch(g.guessText, getPhotoCharacterName(photoObj)) : Boolean(g.isCorrect);
 
                 if (matched) {
                     row.points += 10;
@@ -553,7 +582,7 @@
             } else {
                 currentGuessesListEl.innerHTML = currentGuesses
                     .map((g) => {
-                        const matched = currentPhoto ? isGuessMatch(g.guessText, currentPhoto.title) : Boolean(g.isCorrect);
+                        const matched = currentPhoto ? isGuessMatch(g.guessText, getPhotoCharacterName(currentPhoto)) : Boolean(g.isCorrect);
                         return `
                             <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs">
                                 <span class="font-bold text-slate-200 truncate">${escapeHtml(g.playerName)}</span>
@@ -688,7 +717,7 @@
                 const card = document.createElement('div');
                 card.className = 'bg-slate-950 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-2';
 
-                const cleanTitle = (item.title || '').replace(/דמות מסתורית/g, '').trim();
+                const cleanTitle = getPhotoCharacterName(item);
 
                 const img = document.createElement('img');
                 img.src = item.imageUrl;
@@ -701,10 +730,10 @@
 
                 card.appendChild(img);
 
-                if (isAdmin && cleanTitle) {
+                if (isAdmin) {
                     const titleEl = document.createElement('div');
-                    titleEl.className = 'text-xs font-bold text-slate-200 truncate';
-                    titleEl.textContent = cleanTitle;
+                    titleEl.className = `text-xs font-bold truncate ${cleanTitle ? 'text-amber-300' : 'text-rose-400'}`;
+                    titleEl.textContent = cleanTitle ? `שם הדמות: ${cleanTitle}` : '⚠ חסר שם דמות לתמונה זו';
                     card.appendChild(titleEl);
                 }
 
@@ -743,13 +772,19 @@
                 return;
             }
 
-            const title = titleInput.value.trim() || 'ללא כותרת';
+            const title = titleInput.value.trim();
+            if (!title) {
+                uploadFeedback.textContent = 'יש להזין את שם הדמות שבתמונה לפני ההעלאה.';
+                titleInput.focus();
+                return;
+            }
             uploadBtn.disabled = true;
-            uploadFeedback.textContent = 'מעלה תמונה לענן...';
+            uploadFeedback.textContent = 'מעלה תמונה ושם לענן...';
 
             try {
                 await addDoc(photosCol, {
                     title,
+                    name: title,
                     imageUrl: compressedDataUrl,
                     createdAt: Date.now()
                 });
@@ -757,11 +792,25 @@
                 fileInput.value = '';
                 compressedDataUrl = '';
                 previewBox.classList.add('hidden');
-                uploadFeedback.textContent = 'התמונה עלתה לענן בהצלחה.';
+                uploadFeedback.textContent = `התמונה של "${title}" עלתה וסונכרנה לענן בהצלחה.`;
             } catch (err) {
                 uploadFeedback.textContent = `שגיאה בהעלאה: ${err.code || ''} ${err.message || ''}`;
             } finally {
                 uploadBtn.disabled = false;
+            }
+        }
+
+        // עדכון שם הדמות של תמונה קיימת בענן (מנהל בלבד)
+        async function handleUpdatePhotoName(id, newName) {
+            if (!isAdmin || !db || !id) return;
+            const trimmed = String(newName || '').trim();
+            try {
+                await updateDoc(doc(db, 'hanukkah_2026_photos', id), {
+                    title: trimmed,
+                    name: trimmed
+                });
+            } catch (err) {
+                setStatus(false, `שגיאה בעדכון שם התמונה: ${err.code || err.message || ''}`);
             }
         }
 
@@ -805,7 +854,7 @@
                 return;
             }
 
-            const matched = isGuessMatch(guessText, currentPhoto.title);
+            const matched = isGuessMatch(guessText, getPhotoCharacterName(currentPhoto));
             submitGuessBtn.disabled = true;
             playerGuessInput.disabled = true;
             guessFeedbackEl.textContent = 'שולח ניחוש...';
